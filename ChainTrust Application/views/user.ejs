@@ -1,0 +1,267 @@
+<%- include("partials/head") %>
+<%- include("partials/navbar") %>
+
+<div class="container py-4">
+  <div class="row g-4">
+    <!-- LEFT: Profile Card -->
+    <div class="col-md-4">
+      <div class="card text-center mb-3">
+        <div class="card-body">
+          <img src="/images/<%= user.avatar %>" class="rounded-circle mb-3 user-avatar" alt="Avatar"
+            onerror="this.style.background='#e2e8f0'">
+          <h4><%= user.username %></h4>
+          <p class="text-muted small mb-1"><%= user.email %></p>
+          <p class="text-muted small">Wallet: <span id="userWallet"><%= user.address %></span></p>
+          <p class="mt-2 small"><%= user.bio %></p>
+        </div>
+      </div>
+
+      <!-- Wallet Actions -->
+      <div class="card mb-3">
+        <div class="card-body">
+          <h6><i class="bi bi-wallet2 me-1"></i>Wallet</h6>
+          <div class="small mb-2">
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Status</span>
+              <span id="walletStatus" class="fw-semibold text-danger">Not connected</span>
+            </div>
+            <div class="d-flex justify-content-between mt-1">
+              <span class="text-muted">ETH Balance</span>
+              <span id="ethBalance">-</span>
+            </div>
+            <div class="d-flex justify-content-between mt-1">
+              <span class="text-muted">Contract Balance</span>
+              <span id="contractBalance">-</span>
+            </div>
+          </div>
+          <button class="btn btn-dark btn-sm w-100 mb-2" onclick="connectUserWallet()">
+            <i class="bi bi-plug me-1"></i>Connect MetaMask
+          </button>
+
+          <hr>
+
+          <label class="form-label small text-muted mb-1">Contract Address</label>
+          <input id="contractAddr" class="form-control form-control-sm mb-2" placeholder="0x..." />
+
+          <!-- Registration -->
+          <div class="d-flex gap-2 mb-2">
+            <button class="btn btn-sm btn-ct-outline flex-fill" onclick="registerAs('buyer')">Register Buyer</button>
+            <button class="btn btn-sm btn-ct-outline flex-fill" onclick="registerAs('seller')">Register Seller</button>
+          </div>
+          <button class="btn btn-sm btn-ct-primary w-100 mb-2" onclick="registerAs('both')">Register Both</button>
+
+          <hr>
+
+          <!-- Deposit / Withdraw -->
+          <div class="input-group input-group-sm mb-2">
+            <input type="number" id="depositAmt" class="form-control" placeholder="ETH amount" step="0.001" min="0">
+            <button class="btn btn-ct-success" onclick="depositBalance()">Deposit</button>
+          </div>
+          <div class="input-group input-group-sm">
+            <input type="number" id="withdrawAmt" class="form-control" placeholder="ETH amount" step="0.001" min="0">
+            <button class="btn btn-ct-danger" onclick="withdrawBalance()">Withdraw</button>
+          </div>
+
+          <div id="walletMsg" class="mt-2 d-none small"></div>
+        </div>
+      </div>
+
+      <!-- Seller Reputation -->
+      <div class="card">
+        <div class="card-body">
+          <h6><i class="bi bi-star me-1"></i>Seller Reputation</h6>
+          <div id="reputationInfo" class="small text-muted">Connect wallet to view reputation.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Profile Edit + Orders -->
+    <div class="col-md-8">
+      <!-- Edit Profile -->
+      <div class="card mb-3">
+        <div class="card-body">
+          <h5 class="card-title"><i class="bi bi-pencil me-1"></i>Edit Profile</h5>
+          <form action="/user" method="POST">
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label small">Username</label>
+                <input type="text" name="username" class="form-control" value="<%= user.username %>" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Email</label>
+                <input type="email" name="email" class="form-control" value="<%= user.email %>">
+              </div>
+            </div>
+            <div class="mb-3 mt-3">
+              <label class="form-label small">Bio</label>
+              <textarea name="bio" class="form-control" rows="2"><%= user.bio %></textarea>
+            </div>
+            <button type="submit" class="btn btn-ct-success">Save Changes</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Recent Orders (On-Chain) -->
+      <div class="card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="card-title mb-0"><i class="bi bi-receipt me-1"></i>My On-Chain Orders</h5>
+            <a href="/orders" class="btn btn-sm btn-ct-outline">View All</a>
+          </div>
+          <div id="ordersContainer">
+            <div class="text-muted small text-center py-3">Connect wallet and enter contract address to view orders.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include("partials/footer") %>
+
+<script>
+  const contractInput = document.getElementById('contractAddr');
+  contractInput.value = CT.getSavedContractAddress();
+
+  function walletMsg(msg, type = 'info') {
+    const el = document.getElementById('walletMsg');
+    el.className = 'mt-2 alert alert-' + type + ' small';
+    el.textContent = msg;
+    el.classList.remove('d-none');
+  }
+
+  async function connectUserWallet() {
+    try {
+      const addr = await CT.connect();
+      document.getElementById('userWallet').textContent = CT.shortAddr(addr);
+      await refreshAll();
+    } catch (e) { walletMsg(e.message, 'danger'); }
+  }
+
+  async function refreshAll() {
+    const info = await CT.getWalletInfo();
+    const statusEl = document.getElementById('walletStatus');
+    const balEl = document.getElementById('ethBalance');
+    const cBalEl = document.getElementById('contractBalance');
+
+    if (!info.connected) {
+      statusEl.textContent = 'Not connected';
+      statusEl.className = 'fw-semibold text-danger';
+      balEl.textContent = '-';
+      cBalEl.textContent = '-';
+      return;
+    }
+
+    statusEl.textContent = 'Connected';
+    statusEl.className = 'fw-semibold text-success';
+    balEl.textContent = info.balance + ' ETH';
+
+    const cAddr = contractInput.value.trim();
+    if (cAddr && ethers.utils.isAddress(cAddr)) {
+      try {
+        const c = await CT.getContract(cAddr);
+        const bal = await c.getBalance(info.account);
+        cBalEl.textContent = CT.weiToEth(bal) + ' ETH';
+        await loadReputation(c, info.account);
+        await loadOrders(c, info.account);
+      } catch { cBalEl.textContent = '-'; }
+    }
+  }
+
+  async function registerAs(role) {
+    try {
+      const c = await CT.getContract(contractInput.value.trim());
+      let tx;
+      if (role === 'buyer') tx = await c.registerAsBuyer();
+      else if (role === 'seller') tx = await c.registerAsSeller();
+      else tx = await c.registerAsBoth();
+      await tx.wait();
+      walletMsg('Registered as ' + role + ' successfully!', 'success');
+    } catch (e) { walletMsg(e?.reason || e?.message || 'Registration failed', 'danger'); }
+  }
+
+  async function depositBalance() {
+    const amt = document.getElementById('depositAmt').value;
+    if (!amt || amt <= 0) { walletMsg('Enter a valid amount', 'warning'); return; }
+    try {
+      const c = await CT.getContract(contractInput.value.trim());
+      const tx = await c.depositBalance({ value: CT.ethToWei(amt) });
+      await tx.wait();
+      walletMsg('Deposited ' + amt + ' ETH successfully!', 'success');
+      await refreshAll();
+    } catch (e) { walletMsg(e?.reason || e?.message || 'Deposit failed', 'danger'); }
+  }
+
+  async function withdrawBalance() {
+    const amt = document.getElementById('withdrawAmt').value;
+    if (!amt || amt <= 0) { walletMsg('Enter a valid amount', 'warning'); return; }
+    try {
+      const c = await CT.getContract(contractInput.value.trim());
+      const tx = await c.withdrawBalance(CT.ethToWei(amt));
+      await tx.wait();
+      walletMsg('Withdrawn ' + amt + ' ETH successfully!', 'success');
+      await refreshAll();
+    } catch (e) { walletMsg(e?.reason || e?.message || 'Withdrawal failed', 'danger'); }
+  }
+
+  async function loadReputation(contract, account) {
+    const el = document.getElementById('reputationInfo');
+    try {
+      const rep = await contract.getSellerReputation(account);
+      const avgRating = await contract.getSellerAverageRating(account);
+      el.innerHTML = `
+        <div class="d-flex justify-content-between"><span>Total Sales</span><strong>${rep.totalSales}</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span>Successful Deliveries</span><strong>${rep.successfulDeliveries}</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span>Average Rating</span><span class="stars">${CT.starsHtml(Number(avgRating))}</span></div>
+        <div class="d-flex justify-content-between mt-1"><span>Disputes</span><strong>${rep.disputeCount}</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span>Cancelled</span><strong>${rep.cancelledOrders}</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span>Status</span><span class="${rep.isActive ? 'text-success' : 'text-danger'}">${rep.isActive ? 'Active' : 'Inactive'}</span></div>
+      `;
+    } catch { el.textContent = 'Not registered as seller.'; }
+  }
+
+  async function loadOrders(contract, account) {
+    const container = document.getElementById('ordersContainer');
+    try {
+      const buyerIds = await contract.getBuyerOrders(account);
+      const sellerIds = await contract.getSellerOrders(account);
+      const allIds = [...new Set([...buyerIds.map(Number), ...sellerIds.map(Number)])].sort((a, b) => b - a);
+
+      if (allIds.length === 0) {
+        container.innerHTML = '<div class="text-muted small text-center py-3">No orders found.</div>';
+        return;
+      }
+
+      const recent = allIds.slice(0, 5);
+      const orders = await contract.getOrdersBatch(recent);
+      let html = '<div class="table-responsive"><table class="table table-sm small mb-0">';
+      html += '<thead><tr><th>#</th><th>Product</th><th>Amount</th><th>Status</th><th>Role</th><th></th></tr></thead><tbody>';
+
+      orders.forEach(o => {
+        const role = o.buyer.toLowerCase() === account.toLowerCase() ? 'Buyer' : 'Seller';
+        html += `<tr>
+          <td>${o.orderId}</td>
+          <td class="text-truncate" style="max-width:120px">${o.productName}</td>
+          <td>${Number(CT.weiToEth(o.amount)).toFixed(4)} ETH</td>
+          <td>${CT.statusBadge(o.status)}</td>
+          <td><span class="badge bg-${role === 'Buyer' ? 'primary' : 'warning text-dark'}-subtle">${role}</span></td>
+          <td><a href="/order/${o.orderId}" class="btn btn-sm btn-ct-outline py-0 px-1">View</a></td>
+        </tr>`;
+      });
+
+      html += '</tbody></table></div>';
+      if (allIds.length > 5) html += '<div class="text-center mt-2"><a href="/orders" class="small">View all ' + allIds.length + ' orders</a></div>';
+      container.innerHTML = html;
+    } catch (e) {
+      container.innerHTML = '<div class="text-muted small text-center py-3">Error loading orders.</div>';
+    }
+  }
+
+  contractInput.addEventListener('change', () => {
+    localStorage.setItem('ct_contract_address', contractInput.value.trim());
+    refreshAll();
+  });
+
+  if (window.ethereum) window.ethereum.on('accountsChanged', refreshAll);
+  refreshAll();
+</script>

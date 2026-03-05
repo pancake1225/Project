@@ -1,0 +1,127 @@
+<%- include("partials/head") %>
+<%- include("partials/navbar") %>
+
+<div class="container py-4">
+  <!-- Hero Banner -->
+  <div class="hero-banner">
+    <div class="row align-items-center">
+      <div class="col-md-8">
+        <h1 class="mb-2">Welcome to <span class="text-gradient">ChainTrust</span></h1>
+        <p class="mb-0">Shop with confidence. Every transaction is secured by blockchain escrow with built-in dispute resolution.</p>
+      </div>
+      <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <a href="/orders" class="btn btn-light btn-sm me-2"><i class="bi bi-receipt me-1"></i>My Orders</a>
+        <a href="/addProduct" class="btn btn-outline-light btn-sm"><i class="bi bi-plus-circle me-1"></i>Sell</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="row mb-4 align-items-center">
+    <div class="col-md-5 mb-2 mb-md-0">
+      <div class="search-bar">
+        <i class="bi bi-search search-icon"></i>
+        <input
+          class="form-control"
+          type="search"
+          id="searchInput"
+          placeholder="Search products..."
+          oninput="filterProducts()"
+        />
+      </div>
+    </div>
+    <div class="col-md-7">
+      <div class="d-flex gap-2 flex-wrap">
+        <span class="category-pill active" onclick="filterCategory(this, '')">All</span>
+        <%
+          const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
+          categories.forEach(cat => {
+        %>
+          <span class="category-pill" onclick="filterCategory(this, '<%= cat %>')"><%= cat %></span>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Grid -->
+  <div class="row g-4" id="productGrid">
+    <% products.forEach(p => { %>
+      <div class="col-sm-6 col-md-4 col-lg-3 product-col" data-name="<%= p.name.toLowerCase() %>" data-category="<%= (p.category || '').toLowerCase() %>">
+        <div class="card h-100 product-card">
+          <img
+            src="/images/<%= p.image %>"
+            class="card-img-top product-img"
+            alt="<%= p.name %>"
+            onerror="this.style.background='#e2e8f0'; this.alt='No image'"
+          />
+          <div class="card-body">
+            <span class="category-pill mb-2" style="font-size:.7rem; padding:.2rem .5rem;"><%= p.category %></span>
+            <h5 class="card-title text-truncate mt-1"><%= p.name %></h5>
+            <p class="card-text text-muted small mb-1 text-truncate"><%= p.description %></p>
+            <p class="card-text fw-bold mb-0">S$<%= p.price.toFixed(2) %></p>
+            <p class="text-muted small mb-0"><%= (p.price / 3000).toFixed(6) %> ETH</p>
+          </div>
+
+          <div class="card-footer d-flex justify-content-between align-items-center">
+            <a href="/product/<%= p.id %>" class="btn btn-sm btn-ct-outline">
+              <i class="bi bi-eye me-1"></i>View
+            </a>
+            <div class="d-flex gap-1">
+              <% if (wallet && p.sellerAddress && p.sellerAddress.toLowerCase() === wallet.toLowerCase()) { %>
+                <form action="/deleteProduct/<%= p.id %>" method="POST" onsubmit="return confirm('Delete this listing?')">
+                  <button class="btn btn-sm btn-outline-danger" type="submit" title="Delete listing">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </form>
+              <% } %>
+              <form action="/addToCart" method="POST">
+                <input type="hidden" name="productId" value="<%= p.id %>" />
+                <button class="btn btn-sm btn-ct-success" type="submit">
+                  <i class="bi bi-cart-plus me-1"></i>Add
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+
+  <!-- Empty search result -->
+  <div class="empty-state d-none" id="noResults">
+    <i class="bi bi-search" style="font-size:2rem"></i>
+    <h5 class="mt-2">No products found</h5>
+    <p>Try adjusting your search or filter.</p>
+  </div>
+</div>
+
+<%- include("partials/footer") %>
+
+<script>
+  let activeCategory = '';
+
+  function filterProducts() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const cols = document.querySelectorAll('.product-col');
+    let visible = 0;
+
+    cols.forEach(col => {
+      const name = col.dataset.name;
+      const cat = col.dataset.category;
+      const matchSearch = !q || name.includes(q);
+      const matchCat = !activeCategory || cat === activeCategory.toLowerCase();
+      const show = matchSearch && matchCat;
+      col.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+
+    document.getElementById('noResults').classList.toggle('d-none', visible > 0);
+  }
+
+  function filterCategory(el, cat) {
+    document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    activeCategory = cat;
+    filterProducts();
+  }
+</script>

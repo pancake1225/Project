@@ -1,0 +1,101 @@
+<%- include("partials/head") %>
+<%- include("partials/navbar") %>
+
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="/">Shop</a></li>
+      <li class="breadcrumb-item"><a href="/?cat=<%= product.category %>"><%= product.category %></a></li>
+      <li class="breadcrumb-item active"><%= product.name %></li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <div class="col-md-5">
+      <img
+        src="/images/<%= product.image %>"
+        class="product-detail-img"
+        alt="<%= product.name %>"
+        onerror="this.style.background='#e2e8f0'; this.alt='No image'"
+      />
+    </div>
+
+    <div class="col-md-7">
+      <span class="category-pill mb-2"><%= product.category %></span>
+      <h2 class="mt-2 mb-1"><%= product.name %></h2>
+      <p class="text-muted small mb-3">SKU: <%= product.sku %></p>
+
+      <div class="d-flex align-items-baseline gap-3 mb-3">
+        <h3 class="mb-0" style="color: var(--ct-primary);">S$<%= product.price.toFixed(2) %></h3>
+        <span class="text-muted"><%= (product.price / 3000).toFixed(6) %> ETH</span>
+      </div>
+
+      <p class="mb-3"><%= product.description %></p>
+
+      <div class="d-flex align-items-center gap-2 mb-4">
+        <% if (product.stock > 0) { %>
+          <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-check-circle me-1"></i>In Stock (<%= product.stock %>)</span>
+        <% } else { %>
+          <span class="badge bg-danger-subtle text-danger-emphasis"><i class="bi bi-x-circle me-1"></i>Out of Stock</span>
+        <% } %>
+      </div>
+
+      <% if (product.stock > 0) { %>
+        <form action="/addToCart" method="POST" class="d-flex align-items-center gap-3">
+          <input type="hidden" name="productId" value="<%= product.id %>">
+          <div>
+            <label class="form-label small text-muted mb-1">Quantity</label>
+            <input
+              type="number"
+              name="quantity"
+              class="form-control"
+              min="1"
+              max="<%= product.stock %>"
+              value="1"
+              style="width: 80px;"
+            />
+          </div>
+          <button type="submit" class="btn btn-ct-success mt-auto">
+            <i class="bi bi-cart-plus me-1"></i>Add to Cart
+          </button>
+        </form>
+      <% } %>
+
+      <% if (wallet && product.sellerAddress && product.sellerAddress.toLowerCase() === wallet.toLowerCase()) { %>
+        <div class="mt-3 p-3 border border-dashed rounded">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="small text-muted"><i class="bi bi-info-circle me-1"></i>You listed this product</span>
+            <form action="/deleteProduct/<%= product.id %>" method="POST" onsubmit="return confirm('Are you sure you want to delete this listing?')">
+              <button class="btn btn-sm btn-ct-danger" type="submit">
+                <i class="bi bi-trash3 me-1"></i>Delete Listing
+              </button>
+            </form>
+          </div>
+        </div>
+      <% } %>
+
+      <!-- On-chain info card -->
+      <div class="card mt-4">
+        <div class="card-body">
+          <h6 class="card-title"><i class="bi bi-shield-check me-1"></i>ChainTrust Protection</h6>
+          <div class="row text-center">
+            <div class="col-4">
+              <div class="text-muted small">Escrow</div>
+              <div class="fw-semibold small">Funds held until delivery</div>
+            </div>
+            <div class="col-4">
+              <div class="text-muted small">Disputes</div>
+              <div class="fw-semibold small">3-day window</div>
+            </div>
+            <div class="col-4">
+              <div class="text-muted small">Auto-release</div>
+              <div class="fw-semibold small">7 days after ship</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include("partials/footer") %>

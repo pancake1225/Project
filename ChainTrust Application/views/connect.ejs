@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="/css/styles.css" rel="stylesheet" />
+  <title>Connect Wallet - ChainTrust Marketplace</title>
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    }
+    .connect-card {
+      max-width: 440px;
+      width: 100%;
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+    .connect-header {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      padding: 2.5rem 2rem 2rem;
+      text-align: center;
+      color: #fff;
+    }
+    .connect-header i { font-size: 2.5rem; margin-bottom: .75rem; display: block; }
+    .connect-header h2 { font-weight: 700; margin-bottom: .25rem; }
+    .connect-header p { opacity: .85; font-size: .9rem; margin-bottom: 0; }
+    .connect-body { padding: 2rem; }
+
+    .role-btn {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      border: 2px solid var(--ct-border);
+      border-radius: var(--ct-radius);
+      background: #fff;
+      cursor: pointer;
+      transition: all .15s;
+      width: 100%;
+      text-align: left;
+    }
+    .role-btn:hover { border-color: var(--ct-primary); }
+    .role-btn.selected { border-color: var(--ct-primary); background: rgba(37,99,235,.05); }
+    .role-btn .role-icon {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+    }
+    .role-btn .role-icon.buyer { background: #dbeafe; color: #1d4ed8; }
+    .role-btn .role-icon.seller { background: #fef3c7; color: #92400e; }
+
+    /* Step transitions */
+    .step { display: none; }
+    .step.active { display: block; }
+  </style>
+</head>
+<body>
+
+<div class="connect-card card shadow-lg">
+  <div class="connect-header">
+    <i class="bi bi-shield-check"></i>
+    <h2>ChainTrust</h2>
+    <p>Blockchain-Powered Marketplace</p>
+  </div>
+
+  <div class="connect-body">
+    <!-- Step 1: Connect MetaMask -->
+    <div class="step active" id="step1">
+      <h5 class="text-center mb-3">Connect Your Wallet</h5>
+      <p class="text-muted text-center small mb-4">
+        Connect your MetaMask wallet to access the marketplace. All transactions are secured by smart contract escrow.
+      </p>
+
+      <button class="btn btn-dark w-100 py-2 d-flex align-items-center justify-content-center gap-2" id="btnConnect">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg" width="24" height="24" alt="MetaMask">
+        Connect MetaMask
+      </button>
+
+      <div id="connectError" class="alert alert-danger mt-3 d-none small"></div>
+
+      <div class="text-center mt-3">
+        <span class="text-muted small">Don't have MetaMask? <a href="https://metamask.io/download/" target="_blank">Install it here</a></span>
+      </div>
+    </div>
+
+    <!-- Step 2: Choose Role -->
+    <div class="step" id="step2">
+      <h5 class="text-center mb-1">Choose Your Role</h5>
+      <p class="text-muted text-center small mb-4">
+        Connected as <strong id="connectedAddr">-</strong><br>
+        You can switch roles later from the navigation menu.
+      </p>
+
+      <div class="d-flex flex-column gap-3 mb-4">
+        <button class="role-btn" onclick="selectRole('buyer')">
+          <div class="role-icon buyer"><i class="bi bi-bag"></i></div>
+          <div>
+            <div class="fw-semibold">Buyer</div>
+            <div class="text-muted small">Browse products, place orders, and track deliveries</div>
+          </div>
+        </button>
+
+        <button class="role-btn" onclick="selectRole('seller')">
+          <div class="role-icon seller"><i class="bi bi-shop-window"></i></div>
+          <div>
+            <div class="fw-semibold">Seller</div>
+            <div class="text-muted small">List products, manage orders, and build reputation</div>
+          </div>
+        </button>
+      </div>
+
+      <button class="btn btn-ct-primary w-100 py-2" id="btnContinue" disabled onclick="submitConnect()">
+        <i class="bi bi-arrow-right me-1"></i>Enter Marketplace
+      </button>
+
+      <div id="roleError" class="alert alert-danger mt-3 d-none small"></div>
+    </div>
+
+    <!-- Step 3: Loading -->
+    <div class="step" id="step3">
+      <div class="text-center py-4">
+        <div class="spinner-border text-primary mb-3" role="status"></div>
+        <h5>Setting up your account...</h5>
+        <p class="text-muted small">Registering on the blockchain</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+<script>
+  let walletAddress = null;
+  let selectedRole = null;
+
+  function showStep(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step' + n).classList.add('active');
+  }
+
+  function showError(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.remove('d-none');
+  }
+
+  // Step 1: Connect MetaMask
+  document.getElementById('btnConnect').addEventListener('click', async () => {
+    const errEl = document.getElementById('connectError');
+    errEl.classList.add('d-none');
+
+    if (!window.ethereum) {
+      showError('connectError', 'MetaMask not detected. Please install MetaMask and refresh.');
+      return;
+    }
+
+    try {
+      const btn = document.getElementById('btnConnect');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Connecting...';
+
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const provider = new ethers.providers.Web3Provider(window.ethereum);
+      const signer = provider.getSigner();
+      walletAddress = await signer.getAddress();
+
+      document.getElementById('connectedAddr').textContent =
+        walletAddress.slice(0, 6) + '...' + walletAddress.slice(-4);
+
+      showStep(2);
+    } catch (e) {
+      showError('connectError', e?.message || 'Failed to connect MetaMask.');
+      const btn = document.getElementById('btnConnect');
+      btn.disabled = false;
+      btn.innerHTML = '<img src="https://upload.wikimedia.org/wikipedia/commons/3/36/MetaMask_Fox.svg" width="24" height="24" alt="MetaMask"> Connect MetaMask';
+    }
+  });
+
+  // Step 2: Select role
+  function selectRole(role) {
+    selectedRole = role;
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+    event.currentTarget.classList.add('selected');
+    document.getElementById('btnContinue').disabled = false;
+  }
+
+  // Submit connection
+  async function submitConnect() {
+    if (!walletAddress || !selectedRole) return;
+
+    showStep(3);
+
+    try {
+      const res = await fetch('/api/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ walletAddress, role: selectedRole })
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        // Store contract address in localStorage if not already set
+        window.location.href = '/';
+      } else {
+        showStep(2);
+        showError('roleError', data.message || 'Connection failed.');
+      }
+    } catch (e) {
+      showStep(2);
+      showError('roleError', 'Network error. Please try again.');
+    }
+  }
+
+  // Listen for account changes
+  if (window.ethereum) {
+    window.ethereum.on('accountsChanged', (accounts) => {
+      if (accounts.length === 0) {
+        showStep(1);
+        walletAddress = null;
+        selectedRole = null;
+      } else {
+        walletAddress = accounts[0];
+        document.getElementById('connectedAddr').textContent =
+          walletAddress.slice(0, 6) + '...' + walletAddress.slice(-4);
+      }
+    });
+  }
+</script>
+</body>
+</html>

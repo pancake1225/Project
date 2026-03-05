@@ -1,0 +1,108 @@
+<nav class="navbar navbar-expand-sm navbar-light shadow-sm chaintrust-navbar">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="/">
+      <i class="bi bi-shield-check me-1"></i><%= shopName %>
+    </a>
+
+    <button
+      class="navbar-toggler"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#nav"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item">
+          <a class="nav-link<%= typeof activePage !== 'undefined' && activePage === 'home' ? ' active' : '' %>" href="/">
+            <i class="bi bi-shop me-1"></i>Shop
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link<%= typeof activePage !== 'undefined' && activePage === 'orders' ? ' active' : '' %>" href="/orders">
+            <i class="bi bi-receipt me-1"></i>Orders
+          </a>
+        </li>
+        <% if (role === 'seller' || isAdmin) { %>
+        <li class="nav-item">
+          <a class="nav-link<%= typeof activePage !== 'undefined' && activePage === 'addProduct' ? ' active' : '' %>" href="/addProduct">
+            <i class="bi bi-plus-circle me-1"></i>Sell
+          </a>
+        </li>
+        <% } %>
+        <% if (isAdmin) { %>
+        <li class="nav-item">
+          <a class="nav-link<%= typeof activePage !== 'undefined' && activePage === 'admin' ? ' active' : '' %>" href="/admin">
+            <i class="bi bi-gear me-1"></i>Admin
+          </a>
+        </li>
+        <% } %>
+      </ul>
+
+      <div class="d-flex align-items-center gap-2">
+        <% if (wallet) { %>
+          <!-- Role badge + switch -->
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-1" data-bs-toggle="dropdown">
+              <% if (role === 'buyer') { %>
+                <i class="bi bi-bag"></i> Buyer
+              <% } else { %>
+                <i class="bi bi-shop-window"></i> Seller
+              <% } %>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><span class="dropdown-header">Switch Role</span></li>
+              <li>
+                <form action="/api/switch-role" method="POST">
+                  <input type="hidden" name="role" value="buyer">
+                  <button class="dropdown-item<%= role === 'buyer' ? ' active' : '' %>" type="submit">
+                    <i class="bi bi-bag me-2"></i>Buyer
+                  </button>
+                </form>
+              </li>
+              <li>
+                <form action="/api/switch-role" method="POST">
+                  <input type="hidden" name="role" value="seller">
+                  <button class="dropdown-item<%= role === 'seller' ? ' active' : '' %>" type="submit">
+                    <i class="bi bi-shop-window me-2"></i>Seller
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Wallet address -->
+          <div class="wallet-indicator">
+            <span class="wallet-dot connected"></span>
+            <span><%= wallet.slice(0, 6) + '...' + wallet.slice(-4) %></span>
+            <% if (isAdmin) { %>
+              <span class="badge bg-danger-subtle text-danger-emphasis" style="font-size:.6rem">ADMIN</span>
+            <% } %>
+          </div>
+
+          <!-- User + Cart -->
+          <a href="/user" class="btn btn-outline-dark btn-sm">
+            <i class="bi bi-person"></i>
+          </a>
+          <a href="/cart" class="btn btn-outline-dark btn-sm position-relative">
+            <i class="bi bi-cart3"></i>
+            <% if (typeof cartCount !== 'undefined' && cartCount > 0) { %>
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:.6rem">
+                <%= cartCount %>
+              </span>
+            <% } %>
+          </a>
+
+          <!-- Disconnect -->
+          <form action="/api/disconnect" method="POST" class="m-0">
+            <button class="btn btn-outline-danger btn-sm" type="submit" title="Disconnect wallet">
+              <i class="bi bi-box-arrow-right"></i>
+            </button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</nav>

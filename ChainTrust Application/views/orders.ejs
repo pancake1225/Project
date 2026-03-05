@@ -1,0 +1,191 @@
+<%- include("partials/head") %>
+<%- include("partials/navbar") %>
+
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1"><i class="bi bi-receipt me-2"></i>My Orders</h2>
+      <p class="text-muted mb-0">View and manage your on-chain orders.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <label class="small text-muted mb-0">Contract:</label>
+      <input id="contractAddr" class="form-control form-control-sm" style="width:280px" placeholder="0x..." />
+      <button class="btn btn-sm btn-dark" onclick="loadAllOrders()">Load</button>
+    </div>
+  </div>
+
+  <!-- Wallet connect prompt -->
+  <div id="connectPrompt" class="card mb-4">
+    <div class="card-body text-center py-4">
+      <i class="bi bi-wallet2" style="font-size:2rem; color: var(--ct-muted);"></i>
+      <h5 class="mt-2">Connect Your Wallet</h5>
+      <p class="text-muted small mb-3">Connect MetaMask and enter your contract address to view orders.</p>
+      <button class="btn btn-dark" onclick="connectAndLoad()"><i class="bi bi-plug me-1"></i>Connect Wallet</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div id="orderTabs" class="d-none">
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item">
+        <a class="nav-link active" data-bs-toggle="tab" href="#buyerOrders">
+          <i class="bi bi-bag me-1"></i>As Buyer <span class="badge bg-primary-subtle text-primary-emphasis ms-1" id="buyerCount">0</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" data-bs-toggle="tab" href="#sellerOrders">
+          <i class="bi bi-shop me-1"></i>As Seller <span class="badge bg-warning-subtle text-warning-emphasis ms-1" id="sellerCount">0</span>
+        </a>
+      </li>
+    </ul>
+
+    <!-- Filter -->
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+      <span class="category-pill active" onclick="filterOrders(this, 'all')">All</span>
+      <span class="category-pill" onclick="filterOrders(this, '0')">Created</span>
+      <span class="category-pill" onclick="filterOrders(this, '2')">Shipped</span>
+      <span class="category-pill" onclick="filterOrders(this, '3')">Delivered</span>
+      <span class="category-pill" onclick="filterOrders(this, '4')">Disputed</span>
+      <span class="category-pill" onclick="filterOrders(this, '6')">Cancelled</span>
+    </div>
+
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="buyerOrders">
+        <div id="buyerOrdersList"></div>
+      </div>
+      <div class="tab-pane fade" id="sellerOrders">
+        <div id="sellerOrdersList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include("partials/footer") %>
+
+<script>
+  const contractInput = document.getElementById('contractAddr');
+  contractInput.value = CT.getSavedContractAddress();
+  let currentFilter = 'all';
+
+  async function connectAndLoad() {
+    try {
+      await CT.connect();
+      await loadAllOrders();
+    } catch (e) { alert(e.message); }
+  }
+
+  async function loadAllOrders() {
+    const addr = contractInput.value.trim();
+    if (!addr) { alert('Enter a contract address.'); return; }
+    localStorage.setItem('ct_contract_address', addr);
+
+    const account = await CT.getAccount();
+    if (!account) { alert('Connect MetaMask first.'); return; }
+
+    const c = await CT.getContract(addr);
+
+    document.getElementById('connectPrompt').classList.add('d-none');
+    document.getElementById('orderTabs').classList.remove('d-none');
+
+    // Load buyer orders
+    try {
+      const buyerIds = await c.getBuyerOrders(account);
+      const ids = buyerIds.map(Number).sort((a, b) => b - a);
+      document.getElementById('buyerCount').textContent = ids.length;
+      if (ids.length > 0) {
+        const orders = await c.getOrdersBatch(ids);
+        renderOrders('buyerOrdersList', orders, account, 'buyer');
+      } else {
+        document.getElementById('buyerOrdersList').innerHTML = emptyState('No buyer orders found.');
+      }
+    } catch { document.getElementById('buyerOrdersList').innerHTML = emptyState('Error loading buyer orders.'); }
+
+    // Load seller orders
+    try {
+      const sellerIds = await c.getSellerOrders(account);
+      const ids = sellerIds.map(Number).sort((a, b) => b - a);
+      document.getElementById('sellerCount').textContent = ids.length;
+      if (ids.length > 0) {
+        const orders = await c.getOrdersBatch(ids);
+        renderOrders('sellerOrdersList', orders, account, 'seller');
+      } else {
+        document.getElementById('sellerOrdersList').innerHTML = emptyState('No seller orders found.');
+      }
+    } catch { document.getElementById('sellerOrdersList').innerHTML = emptyState('Error loading seller orders.'); }
+  }
+
+  function emptyState(msg) {
+    return `<div class="empty-state py-4"><i class="bi bi-inbox" style="font-size:2rem"></i><h6 class="mt-2">${msg}</h6></div>`;
+  }
+
+  function renderOrders(containerId, orders, account, role) {
+    const container = document.getElementById(containerId);
+    let html = '';
+
+    orders.forEach(o => {
+      const status = Number(o.status);
+      const amount = Number(CT.weiToEth(o.amount)).toFixed(4);
+      const sgd = (Number(CT.weiToEth(o.amount)) * CT.SGD_PER_ETH).toFixed(2);
+
+      html += `
+      <div class="card mb-2 order-row" data-status="${status}">
+        <div class="card-body py-3">
+          <div class="row align-items-center">
+            <div class="col-auto">
+              <span class="fw-bold text-muted">#${o.orderId}</span>
+            </div>
+            <div class="col">
+              <div class="fw-semibold">${o.productName}</div>
+              <div class="text-muted small">
+                ${role === 'buyer' ? 'Seller: ' + CT.shortAddr(o.seller) : 'Buyer: ' + CT.shortAddr(o.buyer)}
+              </div>
+            </div>
+            <div class="col-auto text-end">
+              <div class="fw-semibold">${amount} ETH</div>
+              <div class="text-muted small">S$${sgd}</div>
+            </div>
+            <div class="col-auto">
+              ${CT.statusBadge(status)}
+            </div>
+            <div class="col-auto">
+              <div class="text-muted small">${CT.formatDate(o.createdAt)}</div>
+            </div>
+            <div class="col-auto">
+              <a href="/order/${o.orderId}" class="btn btn-sm btn-ct-outline">
+                <i class="bi bi-arrow-right"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    });
+
+    container.innerHTML = html;
+  }
+
+  function filterOrders(el, status) {
+    document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    currentFilter = status;
+
+    document.querySelectorAll('.order-row').forEach(row => {
+      if (status === 'all' || row.dataset.status === status) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  }
+
+  contractInput.addEventListener('change', () => {
+    localStorage.setItem('ct_contract_address', contractInput.value.trim());
+  });
+
+  // Auto-load if wallet already connected
+  (async () => {
+    const info = await CT.getWalletInfo();
+    if (info.connected && contractInput.value.trim()) {
+      await loadAllOrders();
+    }
+  })();
+</script>

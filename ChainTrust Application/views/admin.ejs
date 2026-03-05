@@ -1,0 +1,354 @@
+<%- include("partials/head") %>
+<%- include("partials/navbar") %>
+
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1"><i class="bi bi-gear me-2"></i>Admin Dashboard</h2>
+      <p class="text-muted mb-0">Contract owner controls and platform statistics.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <input id="contractAddr" class="form-control form-control-sm" style="width:280px" placeholder="Contract address 0x..." />
+      <button class="btn btn-sm btn-dark" onclick="loadAdmin()"><i class="bi bi-arrow-clockwise"></i></button>
+    </div>
+  </div>
+
+  <!-- Connect prompt -->
+  <div id="connectPrompt" class="card mb-4">
+    <div class="card-body text-center py-4">
+      <i class="bi bi-shield-lock" style="font-size:2rem; color:var(--ct-muted)"></i>
+      <h5 class="mt-2">Admin Access</h5>
+      <p class="text-muted small">Connect the contract owner wallet to manage the platform.</p>
+      <button class="btn btn-dark" onclick="connectAdmin()"><i class="bi bi-plug me-1"></i>Connect Wallet</button>
+    </div>
+  </div>
+
+  <!-- Dashboard content -->
+  <div id="dashboardContent" class="d-none">
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4" id="statsRow">
+      <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card">
+          <div class="stat-value" id="statOrders">-</div>
+          <div class="stat-label">Total Orders</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card">
+          <div class="stat-value" id="statFees">-</div>
+          <div class="stat-label">Platform Fees (ETH)</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card">
+          <div class="stat-value" id="statFeePercent">-</div>
+          <div class="stat-label">Fee Percentage</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card">
+          <div class="stat-value" id="statPaused">-</div>
+          <div class="stat-label">Contract Status</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Left: Controls -->
+      <div class="col-md-6">
+        <!-- Platform Fee -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6><i class="bi bi-percent me-1"></i>Platform Fee</h6>
+            <div class="input-group input-group-sm mb-2">
+              <input type="number" id="newFeeInput" class="form-control" min="0" max="10" step="1" placeholder="New fee %">
+              <span class="input-group-text">%</span>
+              <button class="btn btn-ct-primary" onclick="updateFee()">Update</button>
+            </div>
+            <div class="form-text small">Max 10%. Current fee applies to new order releases.</div>
+          </div>
+        </div>
+
+        <!-- Withdraw Fees -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6><i class="bi bi-cash-stack me-1"></i>Withdraw Platform Fees</h6>
+            <p class="small text-muted mb-2">Accumulated fees: <strong id="accFees">-</strong> ETH</p>
+            <button class="btn btn-ct-success btn-sm w-100" onclick="withdrawFees()">
+              <i class="bi bi-wallet me-1"></i>Withdraw All Fees
+            </button>
+          </div>
+        </div>
+
+        <!-- Pause/Unpause -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6><i class="bi bi-pause-circle me-1"></i>Circuit Breaker</h6>
+            <p class="small text-muted mb-2">Pause or unpause all contract operations.</p>
+            <div class="d-flex gap-2">
+              <button class="btn btn-ct-danger btn-sm flex-fill" onclick="pauseContract()">
+                <i class="bi bi-pause-fill me-1"></i>Pause
+              </button>
+              <button class="btn btn-ct-success btn-sm flex-fill" onclick="unpauseContract()">
+                <i class="bi bi-play-fill me-1"></i>Unpause
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ownership -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6><i class="bi bi-person-badge me-1"></i>Ownership</h6>
+            <p class="small text-muted mb-1">Current Owner: <span id="ownerAddr" class="fw-semibold">-</span></p>
+            <div class="input-group input-group-sm mb-2">
+              <input type="text" id="newOwnerInput" class="form-control" placeholder="New owner address 0x...">
+              <button class="btn btn-outline-danger" onclick="transferOwnership()">Transfer</button>
+            </div>
+            <div class="form-text small text-danger">This action is irreversible. The new owner will have full control.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Dispute Resolution + Seller Lookup -->
+      <div class="col-md-6">
+        <!-- Resolve Dispute -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6><i class="bi bi-hammer me-1"></i>Resolve Dispute</h6>
+            <div class="mb-2">
+              <label class="form-label small">Order ID</label>
+              <input type="number" id="disputeOrderId" class="form-control form-control-sm" placeholder="Order #">
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-ct-success flex-fill" onclick="resolveDispute(true)">
+                <i class="bi bi-arrow-left me-1"></i>Refund Buyer
+              </button>
+              <button class="btn btn-sm btn-ct-primary flex-fill" onclick="resolveDispute(false)">
+                <i class="bi bi-arrow-right me-1"></i>Pay Seller
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Seller Reputation Lookup -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6><i class="bi bi-search me-1"></i>Seller Reputation Lookup</h6>
+            <div class="input-group input-group-sm mb-2">
+              <input type="text" id="sellerLookup" class="form-control" placeholder="Seller address 0x...">
+              <button class="btn btn-ct-outline" onclick="lookupSeller()">Lookup</button>
+            </div>
+            <div id="sellerRepResult" class="small"></div>
+          </div>
+        </div>
+
+        <!-- Order Lookup -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6><i class="bi bi-search me-1"></i>Order Lookup</h6>
+            <div class="input-group input-group-sm mb-2">
+              <input type="number" id="orderLookupId" class="form-control" placeholder="Order #">
+              <button class="btn btn-ct-outline" onclick="lookupOrder()">Lookup</button>
+            </div>
+            <div id="orderLookupResult" class="small"></div>
+          </div>
+        </div>
+
+        <!-- Test Mode (Ganache only) -->
+        <div class="card">
+          <div class="card-body">
+            <h6><i class="bi bi-bug me-1"></i>Test Mode <span class="badge bg-warning-subtle text-warning-emphasis small" id="testModeStatus">-</span></h6>
+            <p class="small text-muted mb-2">For Ganache development only. Manipulate time for testing.</p>
+            <div class="d-flex gap-2 mb-2">
+              <button class="btn btn-sm btn-outline-warning flex-fill" onclick="enableTestMode()">Enable</button>
+              <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="disableTestMode()">Disable</button>
+            </div>
+            <div class="input-group input-group-sm">
+              <input type="number" id="advanceSeconds" class="form-control" placeholder="Seconds to advance">
+              <button class="btn btn-outline-warning" onclick="advanceTime()">Advance Time</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action feedback -->
+  <div id="adminMsg" class="alert d-none mt-3"></div>
+</div>
+
+<%- include("partials/footer") %>
+
+<script>
+  const contractInput = document.getElementById('contractAddr');
+  contractInput.value = CT.getSavedContractAddress();
+
+  function showMsg(msg, type) {
+    const el = document.getElementById('adminMsg');
+    el.className = 'alert alert-' + type + ' mt-3 small';
+    el.textContent = msg;
+    el.classList.remove('d-none');
+    setTimeout(() => el.classList.add('d-none'), 5000);
+  }
+
+  async function connectAdmin() {
+    try {
+      await CT.connect();
+      await loadAdmin();
+    } catch (e) { showMsg(e.message, 'danger'); }
+  }
+
+  async function loadAdmin() {
+    const addr = contractInput.value.trim();
+    if (addr) localStorage.setItem('ct_contract_address', addr);
+
+    const account = await CT.getAccount();
+    if (!account || !addr) {
+      document.getElementById('connectPrompt').classList.remove('d-none');
+      return;
+    }
+
+    try {
+      const c = await CT.getContract(addr);
+
+      document.getElementById('connectPrompt').classList.add('d-none');
+      document.getElementById('dashboardContent').classList.remove('d-none');
+
+      // Load stats
+      const stats = await c.getContractStats();
+      document.getElementById('statOrders').textContent = stats[0].toString();
+      document.getElementById('statFees').textContent = Number(CT.weiToEth(stats[1])).toFixed(4);
+      document.getElementById('statFeePercent').textContent = stats[2].toString() + '%';
+      document.getElementById('accFees').textContent = Number(CT.weiToEth(stats[1])).toFixed(6);
+
+      const isPaused = await c.paused();
+      document.getElementById('statPaused').textContent = isPaused ? 'Paused' : 'Active';
+      document.getElementById('statPaused').style.color = isPaused ? 'var(--ct-danger)' : 'var(--ct-success)';
+
+      // Owner
+      try {
+        // Try owner() function - may not be public in all contracts
+        const owner = await c.owner();
+        document.getElementById('ownerAddr').textContent = CT.shortAddr(owner);
+      } catch {
+        document.getElementById('ownerAddr').textContent = CT.shortAddr(account) + ' (assumed)';
+      }
+
+      // Test mode
+      try {
+        const tm = await c.testMode();
+        document.getElementById('testModeStatus').textContent = tm ? 'ON' : 'OFF';
+        document.getElementById('testModeStatus').className = 'badge small ' + (tm ? 'bg-warning-subtle text-warning-emphasis' : 'bg-secondary-subtle text-secondary-emphasis');
+      } catch {}
+
+    } catch (e) {
+      showMsg('Error loading contract: ' + (e?.reason || e?.message), 'danger');
+    }
+  }
+
+  async function runAdmin(fn) {
+    try {
+      const c = await CT.getContract();
+      await fn(c);
+      showMsg('Transaction successful!', 'success');
+      setTimeout(loadAdmin, 1500);
+    } catch (e) {
+      let msg = e?.reason || e?.data?.message || e?.message || 'Transaction failed.';
+      if (msg.includes('JSON-RPC')) msg = 'Transaction reverted. Make sure you are the contract owner and inputs are valid.';
+      showMsg(msg, 'danger');
+    }
+  }
+
+  function updateFee() {
+    const fee = Number(document.getElementById('newFeeInput').value);
+    if (isNaN(fee) || fee < 0 || fee > 10) { showMsg('Fee must be 0-10%.', 'warning'); return; }
+    runAdmin(async c => { const tx = await c.updatePlatformFee(fee); await tx.wait(); });
+  }
+
+  function withdrawFees() {
+    const feesText = document.getElementById('accFees').textContent;
+    if (feesText === '0' || feesText === '0.000000' || feesText === '-') {
+      showMsg('No fees to withdraw.', 'warning'); return;
+    }
+    runAdmin(async c => { const tx = await c.withdrawPlatformFees(); await tx.wait(); });
+  }
+
+  function pauseContract() {
+    runAdmin(async c => { const tx = await c.pause(); await tx.wait(); });
+  }
+
+  function unpauseContract() {
+    runAdmin(async c => { const tx = await c.unpause(); await tx.wait(); });
+  }
+
+  function transferOwnership() {
+    const newOwner = document.getElementById('newOwnerInput').value.trim();
+    if (!newOwner || !ethers.utils.isAddress(newOwner)) { showMsg('Enter a valid address.', 'warning'); return; }
+    if (!confirm('Are you sure you want to transfer ownership? This is irreversible!')) return;
+    runAdmin(async c => { const tx = await c.transferOwnership(newOwner); await tx.wait(); });
+  }
+
+  function resolveDispute(refundBuyer) {
+    const orderId = Number(document.getElementById('disputeOrderId').value);
+    if (!orderId) { showMsg('Enter an order ID.', 'warning'); return; }
+    runAdmin(async c => { const tx = await c.resolveDispute(orderId, refundBuyer); await tx.wait(); });
+  }
+
+  function enableTestMode() { runAdmin(async c => { const tx = await c.enableTestMode(); await tx.wait(); }); }
+  function disableTestMode() { runAdmin(async c => { const tx = await c.disableTestMode(); await tx.wait(); }); }
+
+  function advanceTime() {
+    const secs = Number(document.getElementById('advanceSeconds').value);
+    if (!secs || secs <= 0) { showMsg('Enter seconds to advance.', 'warning'); return; }
+    runAdmin(async c => { const tx = await c.advanceTime(secs); await tx.wait(); });
+  }
+
+  async function lookupSeller() {
+    const addr = document.getElementById('sellerLookup').value.trim();
+    const el = document.getElementById('sellerRepResult');
+    if (!addr || !ethers.utils.isAddress(addr)) { el.textContent = 'Enter a valid address.'; return; }
+    try {
+      const c = await CT.getContract();
+      const rep = await c.getSellerReputation(addr);
+      const avg = await c.getSellerAverageRating(addr);
+      const avgRating = (Number(avg) / 100).toFixed(1);
+      el.innerHTML = `
+        <div class="d-flex justify-content-between"><span>Sales</span><strong>${rep.totalSales}</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span>Deliveries</span><strong>${rep.successfulDeliveries}</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span>Rating</span><span class="stars">${CT.starsHtml(Math.round(Number(avg) / 100))} (${avgRating})</span></div>
+        <div class="d-flex justify-content-between mt-1"><span>Disputes</span><strong>${rep.disputeCount}</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span>Active</span><span class="${rep.isActive ? 'text-success' : 'text-danger'}">${rep.isActive ? 'Yes' : 'No'}</span></div>
+      `;
+    } catch (e) { el.textContent = 'Error: ' + (e?.reason || e?.message); }
+  }
+
+  async function lookupOrder() {
+    const orderId = Number(document.getElementById('orderLookupId').value);
+    const el = document.getElementById('orderLookupResult');
+    if (!orderId) { el.textContent = 'Enter an order ID.'; return; }
+    try {
+      const c = await CT.getContract();
+      const o = await c.getOrder(orderId);
+      el.innerHTML = `
+        <div class="d-flex justify-content-between"><span>Product</span><strong>${o.productName}</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span>Status</span>${CT.statusBadge(o.status)}</div>
+        <div class="d-flex justify-content-between mt-1"><span>Amount</span><strong>${Number(CT.weiToEth(o.amount)).toFixed(4)} ETH</strong></div>
+        <div class="d-flex justify-content-between mt-1"><span>Buyer</span><span class="truncate-addr">${o.buyer}</span></div>
+        <div class="d-flex justify-content-between mt-1"><span>Seller</span><span class="truncate-addr">${o.seller}</span></div>
+        <div class="d-flex justify-content-between mt-1"><span>Disputed</span><span>${o.disputed ? 'Yes - ' + o.disputeReason : 'No'}</span></div>
+        <div class="mt-2"><a href="/order/${orderId}" class="btn btn-sm btn-ct-outline w-100">View Full Details</a></div>
+      `;
+    } catch (e) { el.textContent = 'Error: ' + (e?.reason || e?.message); }
+  }
+
+  contractInput.addEventListener('change', () => {
+    localStorage.setItem('ct_contract_address', contractInput.value.trim());
+  });
+
+  (async () => {
+    const info = await CT.getWalletInfo();
+    if (info.connected && contractInput.value.trim()) await loadAdmin();
+  })();
+</script>

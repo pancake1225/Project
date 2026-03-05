@@ -1,0 +1,409 @@
+<%- include("partials/head") %>
+<%- include("partials/navbar") %>
+
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="/orders">Orders</a></li>
+      <li class="breadcrumb-item active">Order #<%= orderId %></li>
+    </ol>
+  </nav>
+
+  <!-- Loading state -->
+  <div id="loadingState" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted mt-2">Loading order from blockchain...</p>
+  </div>
+
+  <!-- Wallet prompt -->
+  <div id="connectPrompt" class="card d-none">
+    <div class="card-body text-center py-4">
+      <i class="bi bi-wallet2" style="font-size:2rem; color:var(--ct-muted)"></i>
+      <h5 class="mt-2">Connect Wallet</h5>
+      <p class="text-muted small">Connect MetaMask to view order details.</p>
+      <div class="d-flex justify-content-center align-items-center gap-2 mb-3">
+        <input id="contractAddr" class="form-control form-control-sm" style="width:300px" placeholder="Contract address 0x..." />
+      </div>
+      <button class="btn btn-dark" onclick="connectAndLoad()"><i class="bi bi-plug me-1"></i>Connect & Load</button>
+    </div>
+  </div>
+
+  <!-- Order content (filled by JS) -->
+  <div id="orderContent" class="d-none"></div>
+
+  <!-- Action feedback -->
+  <div id="actionMsg" class="alert d-none mt-3"></div>
+</div>
+
+<%- include("partials/footer") %>
+
+<script>
+  const ORDER_ID = <%= orderId %>;
+  const contractInput = document.getElementById('contractAddr');
+  if (contractInput) contractInput.value = CT.getSavedContractAddress();
+
+  async function connectAndLoad() {
+    try {
+      await CT.connect();
+      const addr = contractInput.value.trim();
+      if (addr) localStorage.setItem('ct_contract_address', addr);
+      await loadOrder();
+    } catch (e) { showActionMsg(e.message, 'danger'); }
+  }
+
+  function showActionMsg(msg, type) {
+    const el = document.getElementById('actionMsg');
+    el.className = 'alert alert-' + type + ' mt-3 small';
+    el.textContent = msg;
+    el.classList.remove('d-none');
+  }
+
+  async function loadOrder() {
+    const loadEl = document.getElementById('loadingState');
+    const contentEl = document.getElementById('orderContent');
+    const promptEl = document.getElementById('connectPrompt');
+
+    try {
+      const account = await CT.getAccount();
+      const cAddr = CT.getSavedContractAddress();
+
+      if (!account || !cAddr) {
+        loadEl.classList.add('d-none');
+        promptEl.classList.remove('d-none');
+        return;
+      }
+
+      const c = await CT.getContract(cAddr);
+      const o = await c.getOrder(ORDER_ID);
+      const status = Number(o.status);
+      const isBuyer = o.buyer.toLowerCase() === account.toLowerCase();
+      const isSeller = o.seller.toLowerCase() === account.toLowerCase();
+      const amount = Number(CT.weiToEth(o.amount));
+      const sgd = (amount * CT.SGD_PER_ETH).toFixed(2);
+
+      // Check dispute / auto-release eligibility
+      let canDisputeFlag = false, canAutoReleaseFlag = false;
+      try { canDisputeFlag = await c.canDispute(ORDER_ID); } catch {}
+      try { canAutoReleaseFlag = await c.canAutoRelease(ORDER_ID); } catch {}
+
+      // Load shipping updates
+      let shippingUpdates = [];
+      try { shippingUpdates = await c.getShippingUpdates(ORDER_ID); } catch {}
+
+      // Load rating
+      let rating = null;
+      try {
+        const r = await c.getOrderRating(ORDER_ID);
+        if (r.timestamp > 0) rating = r;
+      } catch {}
+
+      let html = `
+      <div class="row g-4">
+        <!-- LEFT: Order Info -->
+        <div class="col-lg-8">
+          <div class="card mb-3">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                  <h4 class="mb-1">Order #${o.orderId}</h4>
+                  <h5 class="text-muted">${o.productName}</h5>
+                </div>
+                <div class="text-end">
+                  ${CT.statusBadge(status)}
+                  <div class="mt-1 small text-muted">
+                    ${isBuyer ? '<span class="badge bg-primary-subtle text-primary-emphasis">You are Buyer</span>' : ''}
+                    ${isSeller ? '<span class="badge bg-warning-subtle text-warning-emphasis">You are Seller</span>' : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <div class="small text-muted">Amount</div>
+                  <div class="fw-bold">${amount.toFixed(4)} ETH <span class="text-muted fw-normal">(S$${sgd})</span></div>
+                </div>
+                <div class="col-sm-6">
+                  <div class="small text-muted">Created</div>
+                  <div>${CT.formatDate(o.createdAt)}</div>
+                </div>
+                <div class="col-sm-6">
+                  <div class="small text-muted">Buyer</div>
+                  <div class="truncate-addr" style="max-width:280px">${o.buyer}</div>
+                </div>
+                <div class="col-sm-6">
+                  <div class="small text-muted">Seller</div>
+                  <div class="truncate-addr" style="max-width:280px">${o.seller}</div>
+                </div>
+                ${o.trackingId ? `
+                <div class="col-sm-6">
+                  <div class="small text-muted">Tracking ID</div>
+                  <div class="fw-semibold">${o.trackingId}</div>
+                </div>` : ''}
+                ${o.shippedAt > 0 ? `
+                <div class="col-sm-6">
+                  <div class="small text-muted">Shipped</div>
+                  <div>${CT.formatDate(o.shippedAt)}</div>
+                </div>` : ''}
+                ${o.deliveredAt > 0 ? `
+                <div class="col-sm-6">
+                  <div class="small text-muted">Delivered</div>
+                  <div>${CT.formatDate(o.deliveredAt)}</div>
+                </div>` : ''}
+                <div class="col-sm-6">
+                  <div class="small text-muted">Funds Released</div>
+                  <div>${o.fundsReleased ? '<span class="text-success">Yes</span>' : '<span class="text-warning">No (In Escrow)</span>'}</div>
+                </div>
+              </div>
+
+              ${o.disputed ? `
+              <div class="alert alert-danger mt-3 small mb-0">
+                <strong><i class="bi bi-exclamation-triangle me-1"></i>Dispute Raised</strong><br>
+                Reason: ${o.disputeReason}
+              </div>` : ''}
+            </div>
+          </div>
+
+          <!-- Shipping Timeline -->
+          <div class="card mb-3">
+            <div class="card-body">
+              <h6><i class="bi bi-truck me-1"></i>Shipping Updates</h6>
+              ${shippingUpdates.length === 0 ? '<div class="text-muted small">No shipping updates yet.</div>' : `
+              <div class="timeline mt-3">
+                ${shippingUpdates.map(u => `
+                  <div class="timeline-item">
+                    <div class="fw-semibold small">${u.status}</div>
+                    <div class="text-muted small">${u.location} &bull; ${CT.formatDate(u.timestamp)}</div>
+                  </div>
+                `).join('')}
+              </div>`}
+            </div>
+          </div>
+
+          <!-- Rating -->
+          ${rating ? `
+          <div class="card mb-3">
+            <div class="card-body">
+              <h6><i class="bi bi-star me-1"></i>Order Rating</h6>
+              <div class="stars mb-1">${CT.starsHtml(Number(rating.rating))}</div>
+              <p class="small mb-1">${rating.comment}</p>
+              <div class="text-muted small">By ${CT.shortAddr(rating.buyer)} &bull; ${CT.formatDate(rating.timestamp)}</div>
+            </div>
+          </div>` : ''}
+        </div>
+
+        <!-- RIGHT: Actions -->
+        <div class="col-lg-4">
+          <div class="card">
+            <div class="card-body">
+              <h6><i class="bi bi-lightning me-1"></i>Actions</h6>`;
+
+      // ---- Seller Actions ----
+      if (isSeller) {
+        // Ship order (status = Created/Paid = 0 or 1)
+        if (status === 0 || status === 1) {
+          html += `
+          <div class="mb-3">
+            <label class="form-label small">Ship Order</label>
+            <input id="trackingInput" class="form-control form-control-sm mb-2" placeholder="Tracking ID" />
+            <button class="btn btn-ct-primary btn-sm w-100" onclick="shipOrder()">
+              <i class="bi bi-truck me-1"></i>Mark as Shipped
+            </button>
+          </div>`;
+        }
+
+        // Update shipping (status = Shipped = 2)
+        if (status === 2) {
+          html += `
+          <div class="mb-3">
+            <label class="form-label small">Update Shipping</label>
+            <input id="shipLocation" class="form-control form-control-sm mb-1" placeholder="Location" />
+            <input id="shipStatus" class="form-control form-control-sm mb-2" placeholder="Status (e.g. In Transit)" />
+            <button class="btn btn-ct-outline btn-sm w-100" onclick="updateShipping()">
+              <i class="bi bi-geo-alt me-1"></i>Update Tracking
+            </button>
+          </div>`;
+        }
+
+        // Cancel (before shipping)
+        if (status === 0 || status === 1) {
+          html += `
+          <div class="mb-3">
+            <input id="cancelReason" class="form-control form-control-sm mb-2" placeholder="Cancellation reason" />
+            <button class="btn btn-ct-danger btn-sm w-100" onclick="sellerCancel()">
+              <i class="bi bi-x-circle me-1"></i>Cancel Order
+            </button>
+          </div>`;
+        }
+      }
+
+      // ---- Buyer Actions ----
+      if (isBuyer) {
+        // Confirm delivery (status = Shipped = 2)
+        if (status === 2) {
+          html += `
+          <div class="mb-3">
+            <button class="btn btn-ct-success btn-sm w-100" onclick="confirmDelivery()">
+              <i class="bi bi-check-circle me-1"></i>Confirm Delivery
+            </button>
+            <div class="form-text small">Releases funds to seller minus 2% fee.</div>
+          </div>`;
+        }
+
+        // Raise dispute (only for Shipped orders within dispute window)
+        if (status === 2 && canDisputeFlag && !o.disputed) {
+          html += `
+          <div class="mb-3">
+            <label class="form-label small">Raise Dispute</label>
+            <textarea id="disputeReason" class="form-control form-control-sm mb-2" rows="2" placeholder="Describe the issue..."></textarea>
+            <button class="btn btn-ct-danger btn-sm w-100" onclick="raiseDispute()">
+              <i class="bi bi-exclamation-triangle me-1"></i>Raise Dispute
+            </button>
+          </div>`;
+        }
+
+        // Cancel (before shipping: Created or Paid)
+        if (status === 0 || status === 1) {
+          html += `
+          <div class="mb-3">
+            <button class="btn btn-outline-danger btn-sm w-100" onclick="buyerCancel()">
+              <i class="bi bi-x-circle me-1"></i>Cancel Order
+            </button>
+          </div>`;
+        }
+
+        // Rate order (Delivered, no existing rating)
+        if (status === 3 && !rating) {
+          html += `
+          <div class="mb-3">
+            <label class="form-label small">Rate this Order</label>
+            <div class="mb-2">
+              <select id="ratingValue" class="form-select form-select-sm">
+                <option value="5">5 Stars</option>
+                <option value="4">4 Stars</option>
+                <option value="3">3 Stars</option>
+                <option value="2">2 Stars</option>
+                <option value="1">1 Star</option>
+              </select>
+            </div>
+            <textarea id="ratingComment" class="form-control form-control-sm mb-2" rows="2" placeholder="Leave a comment..."></textarea>
+            <button class="btn btn-ct-primary btn-sm w-100" onclick="rateOrder()">
+              <i class="bi bi-star me-1"></i>Submit Rating
+            </button>
+          </div>`;
+        }
+      }
+
+      // Auto-release (only for Shipped orders where timeout passed)
+      if (status === 2 && canAutoReleaseFlag) {
+        html += `
+        <div class="mb-3">
+          <button class="btn btn-outline-success btn-sm w-100" onclick="autoRelease()">
+            <i class="bi bi-clock-history me-1"></i>Auto-Release Funds
+          </button>
+          <div class="form-text small">Timeout passed. Anyone can trigger fund release.</div>
+        </div>`;
+      }
+
+      // Show helpful status message when no actions are available
+      let hasActions = false;
+      if (isSeller && (status === 0 || status === 1 || status === 2)) hasActions = true;
+      if (isBuyer && (status === 0 || status === 1 || status === 2 || (status === 3 && !rating))) hasActions = true;
+      if (status === 2 && canAutoReleaseFlag) hasActions = true;
+      if (!hasActions) {
+        const msgs = {
+          3: 'Order delivered. Funds have been released.',
+          4: 'Order is disputed. Waiting for admin resolution.',
+          5: 'Dispute has been resolved.',
+          6: 'Order was cancelled.',
+          7: 'Order has been refunded.'
+        };
+        html += '<div class="text-muted small">' + (msgs[status] || 'No actions available.') + '</div>';
+      }
+
+      html += `
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+      loadEl.classList.add('d-none');
+      contentEl.innerHTML = html;
+      contentEl.classList.remove('d-none');
+
+    } catch (e) {
+      loadEl.classList.add('d-none');
+      promptEl.classList.remove('d-none');
+      console.error(e);
+    }
+  }
+
+  // ---- Action handlers ----
+  async function runAction(fn) {
+    try {
+      const c = await CT.getContract();
+      await fn(c);
+      showActionMsg('Transaction successful! Reloading...', 'success');
+      setTimeout(loadOrder, 1500);
+    } catch (e) {
+      let msg = e?.reason || e?.data?.message || e?.error?.message || e?.message || 'Transaction failed.';
+      // Make internal JSON-RPC errors more user-friendly
+      if (msg.includes('Internal JSON-RPC error')) {
+        msg = 'Transaction reverted by the smart contract. This action may not be allowed for the current order status.';
+      }
+      showActionMsg(msg, 'danger');
+    }
+  }
+
+  function shipOrder() {
+    const tid = document.getElementById('trackingInput').value.trim();
+    if (!tid) { showActionMsg('Enter a tracking ID.', 'warning'); return; }
+    runAction(async c => { const tx = await c.shipOrder(ORDER_ID, tid); await tx.wait(); });
+  }
+
+  function updateShipping() {
+    const loc = document.getElementById('shipLocation').value.trim();
+    const st = document.getElementById('shipStatus').value.trim();
+    if (!loc || !st) { showActionMsg('Enter location and status.', 'warning'); return; }
+    runAction(async c => { const tx = await c.updateShipping(ORDER_ID, loc, st); await tx.wait(); });
+  }
+
+  function confirmDelivery() {
+    runAction(async c => { const tx = await c.confirmDelivery(ORDER_ID); await tx.wait(); });
+  }
+
+  function raiseDispute() {
+    const reason = document.getElementById('disputeReason').value.trim();
+    if (!reason) { showActionMsg('Enter a dispute reason.', 'warning'); return; }
+    runAction(async c => { const tx = await c.raiseDispute(ORDER_ID, reason); await tx.wait(); });
+  }
+
+  function buyerCancel() {
+    runAction(async c => { const tx = await c.buyerCancelOrder(ORDER_ID); await tx.wait(); });
+  }
+
+  function sellerCancel() {
+    const reason = document.getElementById('cancelReason')?.value.trim() || 'Seller cancelled';
+    runAction(async c => { const tx = await c.sellerCancelOrder(ORDER_ID, reason); await tx.wait(); });
+  }
+
+  function rateOrder() {
+    const rating = Number(document.getElementById('ratingValue').value);
+    const comment = document.getElementById('ratingComment').value.trim();
+    runAction(async c => { const tx = await c.rateOrder(ORDER_ID, rating, comment); await tx.wait(); });
+  }
+
+  function autoRelease() {
+    runAction(async c => { const tx = await c.autoReleaseFunds(ORDER_ID); await tx.wait(); });
+  }
+
+  // ---- Init ----
+  (async () => {
+    const info = await CT.getWalletInfo();
+    if (info.connected && CT.getSavedContractAddress()) {
+      await loadOrder();
+    } else {
+      document.getElementById('loadingState').classList.add('d-none');
+      document.getElementById('connectPrompt').classList.remove('d-none');
+    }
+  })();
+</script>

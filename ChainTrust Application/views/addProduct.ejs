@@ -1,0 +1,110 @@
+<%- include("partials/head") %>
+<%- include("partials/navbar") %>
+
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
+          <div class="text-center mb-4">
+            <i class="bi bi-box-seam" style="font-size:2rem; color: var(--ct-primary);"></i>
+            <h3 class="mt-2 mb-1">List a Product</h3>
+            <p class="text-muted small">Add a new product to the marketplace</p>
+          </div>
+
+          <!-- Seller Registration Notice -->
+          <div class="alert alert-info small" id="sellerNotice">
+            <i class="bi bi-info-circle me-1"></i>
+            You need to be registered as a seller on the smart contract.
+            <button class="btn btn-sm btn-ct-primary mt-2 w-100" onclick="registerSeller()">
+              Register as Seller (On-Chain)
+            </button>
+            <div id="sellerRegStatus" class="mt-2 d-none"></div>
+          </div>
+
+          <form action="/addProduct" method="POST">
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label small">SKU</label>
+                <input type="text" name="sku" class="form-control" required placeholder="SKU001">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Category</label>
+                <input type="text" name="category" class="form-control" placeholder="Electronics">
+              </div>
+            </div>
+
+            <div class="mb-3 mt-3">
+              <label class="form-label small">Product Name</label>
+              <input type="text" name="name" class="form-control" required placeholder="Gaming Mouse">
+            </div>
+
+            <div class="row g-3">
+              <div class="col-6">
+                <label class="form-label small">Price (SGD)</label>
+                <div class="input-group">
+                  <span class="input-group-text">S$</span>
+                  <input type="number" name="price" class="form-control" step="0.01" min="0" required id="priceInput">
+                </div>
+                <div class="form-text small" id="ethPrice">-</div>
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Stock</label>
+                <input type="number" name="stock" class="form-control" min="0" required value="1">
+              </div>
+            </div>
+
+            <div class="mb-3 mt-3">
+              <label class="form-label small">Image Filename</label>
+              <input type="text" name="image" class="form-control" placeholder="mouse.jpg">
+              <div class="form-text">Place image in public/images/ folder</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small">Description</label>
+              <textarea name="description" class="form-control" rows="3" placeholder="Describe your product..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-ct-success w-100">
+              <i class="bi bi-check-lg me-1"></i>List Product
+            </button>
+          </form>
+
+          <a href="/" class="btn btn-ct-outline w-100 mt-2">
+            <i class="bi bi-arrow-left me-1"></i>Back to Shop
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include("partials/footer") %>
+
+<script>
+  // Live ETH price conversion
+  const priceInput = document.getElementById('priceInput');
+  const ethPriceEl = document.getElementById('ethPrice');
+  priceInput.addEventListener('input', () => {
+    const sgd = parseFloat(priceInput.value) || 0;
+    ethPriceEl.textContent = sgd > 0 ? `= ${(sgd / CT.SGD_PER_ETH).toFixed(6)} ETH` : '-';
+  });
+
+  async function registerSeller() {
+    const statusEl = document.getElementById('sellerRegStatus');
+    statusEl.classList.remove('d-none');
+    statusEl.className = 'mt-2 alert alert-warning small';
+    statusEl.textContent = 'Registering as seller on-chain...';
+
+    try {
+      const c = await CT.getContract();
+      const tx = await c.registerAsSeller();
+      await tx.wait();
+      statusEl.className = 'mt-2 alert alert-success small';
+      statusEl.textContent = 'Registered as seller successfully!';
+    } catch (err) {
+      statusEl.className = 'mt-2 alert alert-danger small';
+      statusEl.textContent = err?.reason || err?.message || 'Registration failed.';
+    }
+  }
+</script>
