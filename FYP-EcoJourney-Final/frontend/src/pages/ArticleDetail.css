@@ -1,0 +1,255 @@
+/* Article Detail Page Styles */
+.article-detail-page {
+  min-height: 100vh;
+  padding-top: 80px;
+  padding-bottom: 60px;
+  background: #f8fafb;
+}
+
+.article-detail-wrapper {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Back Link */
+.article-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  color: #6b7280;
+  text-decoration: none;
+  margin-bottom: 24px;
+  transition: color 0.2s ease;
+  font-weight: 500;
+}
+
+.article-back-link:hover {
+  color: #059669;
+}
+
+/* Article Card */
+.article-detail-card {
+  background: white;
+  border-radius: 24px;
+  border: 1px solid #e5e7eb;
+  padding: 40px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+}
+
+@media (max-width: 640px) {
+  .article-detail-card {
+    padding: 24px;
+    border-radius: 16px;
+  }
+}
+
+/* Header */
+.article-detail-header {
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.article-detail-category-badge {
+  display: inline-block;
+  background: #f3f4f6;
+  color: #374151;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  margin-bottom: 16px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  align-self: flex-start;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.article-detail-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin: 0 0 16px;
+  color: #111827;
+  line-height: 1.2;
+}
+
+@media (max-width: 640px) {
+  .article-detail-title {
+    font-size: 1.875rem;
+  }
+}
+
+.article-detail-meta {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+/* Body Content */
+.article-detail-body {
+  color: #374151;
+  line-height: 1.75;
+}
+
+.article-detail-description {
+  background: #f9fafb;
+  border-left: 4px solid #059669;
+  padding: 24px;
+  border-radius: 8px;
+  margin-bottom: 32px;
+}
+
+.article-detail-description p {
+  font-size: 1.125rem;
+  color: #1f2937;
+  margin: 0;
+  line-height: 1.7;
+  font-weight: 500;
+}
+
+.article-detail-content {
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.article-detail-content p {
+  margin: 0 0 24px;
+  color: #374151;
+}
+
+.article-detail-content p:last-child {
+  margin-bottom: 0;
+}
+
+/* Image and Video Blocks */
+.article-images-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 32px 0;
+}
+
+.article-image-wrapper {
+  flex: 1 1 calc(50% - 8px);
+  min-width: 200px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f9fafb;
+}
+
+.article-video-wrapper {
+  margin: 32px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f9fafb;
+}
+
+.article-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.article-video {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+}
+
+.article-video {
+  max-height: 600px;
+}
+
+.article-image-caption,
+.article-video-caption {
+  padding: 12px 16px;
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-style: italic;
+  text-align: center;
+  margin: 0;
+  background: #f9fafb;
+}
+
+@media (max-width: 640px) {
+  .article-images-grid {
+    flex-direction: column;
+    margin: 24px 0;
+  }
+
+  .article-image-wrapper {
+    flex: 1 1 100%;
+    border-radius: 8px;
+  }
+
+  .article-video-wrapper {
+    margin: 24px 0;
+    border-radius: 8px;
+  }
+
+  .article-video {
+    max-height: 400px;
+  }
+
+  .article-image-caption,
+  .article-video-caption {
+    font-size: 0.8rem;
+    padding: 10px 16px;
+  }
+}
+
+/* Special States */
+.article-no-content {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 1rem;
+  padding: 40px 24px;
+  margin: 0;
+}
+
+.article-detail-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 50vh;
+  font-size: 1.125rem;
+  color: #6b7280;
+}
+
+.article-error {
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 24px;
+}
+
+.article-error p {
+  color: #991b1b;
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 640px) {
+  .article-detail-wrapper {
+    padding: 0 16px;
+  }
+
+  .article-detail-description {
+    padding: 16px 18px;
+    margin-bottom: 24px;
+  }
+
+  .article-detail-description p {
+    font-size: 0.875rem;
+  }
+
+  .article-detail-content {
+    font-size: 0.875rem;
+  }
+}

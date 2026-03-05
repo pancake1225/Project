@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SignageHub - Control Panel</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg: #0a0a0f;
+            --bg2: #12121a;
+            --bg3: #1a1a24;
+            --border: #2a2a3a;
+            --text: #f0f0f5;
+            --text2: #9090a0;
+            --accent: #00d4aa;
+            --danger: #ff4757;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #react-bits-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 10, 15, 0.75);
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .stat {
+            background: var(--bg2);
+            padding: 15px 25px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text2);
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            cursor: pointer;
+        }
+        
+        .tab.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+        
+        .panel {
+            display: none;
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        
+        .panel.active { display: block; }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+            background: var(--bg3);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        
+        .btn:hover { background: var(--border); }
+        
+        .btn-primary {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+        
+        .btn-danger {
+            background: transparent;
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+        
+        .card {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .card-title {
+            font-weight: 600;
+            cursor: pointer;
+            padding: 4px 8px;
+            margin: -4px -8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        
+        .card-title:hover {
+            background: rgba(0, 212, 170, 0.1);
+        }
+        
+        .card-title-input {
+            background: var(--bg);
+            border: 2px solid var(--accent);
+            color: var(--text);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: 600;
+            width: 100%;
+            outline: none;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--danger);
+        }
+        
+        .status-dot.online { background: var(--accent); }
+        
+        .card-info {
+            font-size: 0.85rem;
+            color: var(--text2);
+            margin-bottom: 15px;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .card-actions .btn {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+        
+        .scale-control {
+            margin: 10px 0;
+            padding: 10px;
+            background: var(--bg);
+            border-radius: 6px;
+        }
+        
+        .scale-control label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text2);
+            margin-bottom: 8px;
+        }
+        
+        .scale-control input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .scale-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+        
+        .scale-value {
+            font-weight: bold;
+            color: var(--accent);
+        }
+        
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        
+        .upload-zone:hover {
+            border-color: var(--accent);
+        }
+        
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        
+        .media-item {
+            background: var(--bg3);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .media-item img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+        }
+        
+        .media-item .name {
+            padding: 8px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .media-item .delete {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal.active { display: flex; }
+        
+        .modal-content {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 25px;
+            width: 90%;
+            max-width: 500px;
+        }
+        
+        .modal h3 {
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text2);
+            font-size: 0.9rem;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        
+        .playlist-items {
+            min-height: 100px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .playlist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: var(--bg3);
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text2);
+        }
+
+        #file-input { display: none; }
+
+        .days-picker {
+            display: flex;
+            gap: 6px;
+        }
+
+        .day-btn {
+            flex: 1;
+            padding: 8px 0;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text2);
+            cursor: pointer;
+            font-size: 0.8rem;
+            text-align: center;
+            transition: all 0.15s;
+        }
+
+        .day-btn.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+
+        .day-btn:hover:not(.active) {
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        /* Display detail modal */
+        .monitor-status {
+            font-size: 0.8rem;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .monitor-status.online {
+            background: rgba(0, 212, 170, 0.15);
+            color: var(--accent);
+        }
+
+        .monitor-status.offline {
+            background: rgba(255, 71, 87, 0.15);
+            color: var(--danger);
+        }
+
+        .metric {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            color: var(--text2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .metric-value.warn {
+            color: #ffb142;
+        }
+
+        .metric-value.danger {
+            color: var(--danger);
+        }
+
+        .metric-value.good {
+            color: var(--accent);
+        }
+
+        .monitor-bar-track {
+            width: 100%;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .monitor-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.4s ease;
+        }
+        .detail-modal .modal-content {
+            max-width: 600px;
+        }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .detail-header h3 {
+            margin: 0;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .detail-grid .metric {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .detail-section {
+            margin-bottom: 16px;
+        }
+
+        .detail-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text2);
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 0.9rem;
+        }
+
+        .detail-row-label {
+            color: var(--text2);
+        }
+
+        .detail-row-value {
+            font-weight: 500;
+        }
+
+        .detail-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .detail-actions .btn {
+            flex: 1;
+            text-align: center;
+            min-width: 100px;
+        }
+
+        .btn-warn {
+            background: transparent;
+            color: #ffb142;
+            border-color: #ffb142;
+        }
+
+        /* Clickable display cards */
+        .display-card {
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+
+        .display-card:hover {
+            border-color: var(--accent);
+        }
+
+        /* Group display checkboxes */
+        .group-display-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .group-display-row:hover {
+            background: var(--bg3);
+        }
+
+        .group-display-row input[type="checkbox"] {
+            accent-color: var(--accent);
+            width: 16px;
+            height: 16px;
+        }
+
+        .group-display-row .display-label {
+            flex: 1;
+            font-size: 0.9rem;
+        }
+
+        .group-display-row .display-ip {
+            font-size: 0.75rem;
+            color: var(--text2);
+        }
+
+        /* Group card members list */
+        .group-members {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .group-member-chip {
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: var(--bg);
+            color: var(--text2);
+            border: 1px solid var(--border);
+        }
+
+        .group-member-chip.online {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .group-playlist-badge {
+            display: inline-block;
+            font-size: 0.78rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: rgba(0, 212, 170, 0.1);
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+    </style>
+    
+    <script>
+        // ============================================
+        // React Bits Animated Background
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('react-bits-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            let particles = [];
+            let mouse = { x: null, y: null };
+            let hue = 0;
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Track mouse for interactive effect
+            canvas.addEventListener('mousemove', function(e) {
+                mouse.x = e.x;
+                mouse.y = e.y;
+            });
+            
+            canvas.addEventListener('mouseleave', function() {
+                mouse.x = null;
+                mouse.y = null;
+            });
+            
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 3 + 1;
+                    this.speedX = Math.random() * 1 - 0.5;
+                    this.speedY = Math.random() * 1 - 0.5;
+                    this.opacity = Math.random() * 0.5 + 0.3;
+                }
+                
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    
+                    // Mouse interaction
+                    if (mouse.x && mouse.y) {
+                        let dx = mouse.x - this.x;
+                        let dy = mouse.y - this.y;
+                        let distance = Math.sqrt(dx * dx + dy * dy);
+                        let maxDistance = 150;
+                        
+                        if (distance < maxDistance) {
+                            let force = (maxDistance - distance) / maxDistance;
+                            let directionX = dx / distance;
+                            let directionY = dy / distance;
+                            this.x -= directionX * force * 2;
+                            this.y -= directionY * force * 2;
+                        }
+                    }
+                    
+                    // Wrap around edges
+                    if (this.x > canvas.width) this.x = 0;
+                    if (this.x < 0) this.x = canvas.width;
+                    if (this.y > canvas.height) this.y = 0;
+                    if (this.y < 0) this.y = canvas.height;
+                }
+                
+                draw() {
+                    ctx.fillStyle = `hsla(${hue}, 70%, 60%, ${this.opacity})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            
+            function init() {
+                particles = [];
+                let numberOfParticles = Math.floor((canvas.width * canvas.height) / 9000);
+                for (let i = 0; i < numberOfParticles; i++) {
+                    particles.push(new Particle());
+                }
+            }
+            
+            function connectParticles() {
+                let maxDistance = 120;
+                for (let a = 0; a < particles.length; a++) {
+                    for (let b = a + 1; b < particles.length; b++) {
+                        let dx = particles[a].x - particles[b].x;
+                        let dy = particles[a].y - particles[b].y;
+                        let distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < maxDistance) {
+                            let opacity = (1 - distance / maxDistance) * 0.3;
+                            ctx.strokeStyle = `hsla(${hue}, 70%, 60%, ${opacity})`;
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.moveTo(particles[a].x, particles[a].y);
+                            ctx.lineTo(particles[b].x, particles[b].y);
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
+            
+            function animate() {
+                ctx.fillStyle = 'rgba(10, 10, 15, 0.1)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                }
+                
+                connectParticles();
+                
+                // Slowly cycle through colors (cyan to purple)
+                hue += 0.2;
+                if (hue > 200) hue = 160; // Cycle between 160-200 (cyan to purple range)
+                
+                requestAnimationFrame(animate);
+            }
+            
+            init();
+            animate();
+            
+            // Reinitialize on resize
+            window.addEventListener('resize', function() {
+                resizeCanvas();
+                init();
+            });
+        });
+    </script>
+</head>
+<body>
+    <canvas id="react-bits-canvas"></canvas>
+    <div class="container">
+        <header>
+            <h1>SignageHub</h1>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="stat-online">0</div>
+                    <div class="stat-label">Online</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="stat-media">0</div>
+                    <div class="stat-label">Media</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="stat-playlists">0</div>
+                    <div class="stat-label">Playlists</div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="tabs">
+            <button class="tab active" data-tab="displays">Displays</button>
+            <button class="tab" data-tab="groups">Groups</button>
+            <button class="tab" data-tab="media">Media</button>
+            <button class="tab" data-tab="playlists">Playlists</button>
+            <button class="tab" data-tab="schedules">Schedules</button>
+        </div>
+        
+        <!-- Displays Panel -->
+        <div class="panel active" id="displays-panel">
+            <div class="section-header">
+                <h2>Connected Displays</h2>
+                <button class="btn" onclick="loadDisplays()">↻ Refresh</button>
+            </div>
+            <div class="grid" id="displays-grid"></div>
+        </div>
+        
+        <!-- Media Panel -->
+        <div class="panel" id="media-panel">
+            <div class="section-header">
+                <h2>Media Library</h2>
+            </div>
+            <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+                <p>Click or drag files here to upload</p>
+                <p style="font-size: 0.8rem; color: var(--text2); margin-top: 10px;">Images and videos</p>
+            </div>
+            <input type="file" id="file-input" multiple accept="image/*,video/*">
+            <div class="media-grid" id="media-grid"></div>
+        </div>
+        
+        <!-- Playlists Panel -->
+        <div class="panel" id="playlists-panel">
+            <div class="section-header">
+                <h2>Playlists</h2>
+                <button class="btn btn-primary" onclick="openPlaylistModal()">+ New Playlist</button>
+            </div>
+            <div class="grid" id="playlists-grid"></div>
+        </div>
+        
+        <!-- Groups Panel -->
+        <div class="panel" id="groups-panel">
+            <div class="section-header">
+                <h2>Display Groups</h2>
+                <button class="btn btn-primary" onclick="createGroup()">+ Create Group</button>
+            </div>
+            <div class="grid" id="groups-grid"></div>
+        </div>
+        
+        <!-- Schedules Panel -->
+        <div class="panel" id="schedules-panel">
+            <div class="section-header">
+                <h2>Content Schedules</h2>
+                <button class="btn btn-primary" onclick="createSchedule()">+ Create Schedule</button>
+            </div>
+            <div class="grid" id="schedules-grid"></div>
+        </div>
+    </div>
+    
+    <!-- Playlist Modal -->
+    <div class="modal" id="playlist-modal">
+        <div class="modal-content">
+            <h3 id="playlist-modal-title">Create Playlist</h3>
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="playlist-name" placeholder="Playlist name">
+            </div>
+            <div class="form-group">
+                <label>Items (click media to add)</label>
+                <div class="playlist-items" id="playlist-items"></div>
+            </div>
+            <div class="form-group">
+                <label>Available Media</label>
+                <div class="media-grid" id="available-media" style="max-height: 200px; overflow-y: auto;"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="savePlaylist()">Save</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Assign Playlist Modal -->
+    <div class="modal" id="assign-modal">
+        <div class="modal-content">
+            <h3>Assign Playlist</h3>
+            <div class="form-group">
+                <label>Select Playlist</label>
+                <select id="assign-playlist"></select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmAssign()">Assign</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Schedule Modal -->
+    <div class="modal" id="schedule-modal">
+        <div class="modal-content">
+            <h3>Create Schedule</h3>
+            <div class="form-group">
+                <label>Schedule Name</label>
+                <input type="text" id="schedule-name" placeholder="e.g. Breakfast Hours">
+            </div>
+            <div class="form-group">
+                <label>Playlist</label>
+                <select id="schedule-playlist"></select>
+            </div>
+            <div class="form-group">
+                <label>Target</label>
+                <select id="schedule-target"></select>
+            </div>
+            <div class="form-group" style="display:flex; gap:10px;">
+                <div style="flex:1;">
+                    <label>Start Time</label>
+                    <input type="time" id="schedule-start" value="06:00">
+                </div>
+                <div style="flex:1;">
+                    <label>End Time</label>
+                    <input type="time" id="schedule-end" value="22:00">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Days of Week</label>
+                <div class="days-picker" id="schedule-days">
+                    <button type="button" class="day-btn" data-day="0">Sun</button>
+                    <button type="button" class="day-btn active" data-day="1">Mon</button>
+                    <button type="button" class="day-btn active" data-day="2">Tue</button>
+                    <button type="button" class="day-btn active" data-day="3">Wed</button>
+                    <button type="button" class="day-btn active" data-day="4">Thu</button>
+                    <button type="button" class="day-btn active" data-day="5">Fri</button>
+                    <button type="button" class="day-btn" data-day="6">Sat</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Priority</label>
+                <input type="number" id="schedule-priority" value="0" min="0" max="100" placeholder="0">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmCreateSchedule()">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Display Detail Modal -->
+    <div class="modal detail-modal" id="display-detail-modal">
+        <div class="modal-content">
+            <div class="detail-header">
+                <h3 id="detail-display-name">Display</h3>
+                <span class="monitor-status" id="detail-display-status">Offline</span>
+            </div>
+            <div id="detail-body"></div>
+            <div class="detail-actions" id="detail-actions"></div>
+        </div>
+    </div>
+
+    <!-- Create/Edit Group Modal -->
+    <div class="modal" id="group-modal">
+        <div class="modal-content">
+            <h3 id="group-modal-title">Create Group</h3>
+            <div class="form-group">
+                <label>Group Name</label>
+                <input type="text" id="group-name" placeholder="e.g. Lobby Screens">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <input type="text" id="group-description" placeholder="Optional description">
+            </div>
+            <div class="form-group">
+                <label>Assign Displays to Group</label>
+                <div id="group-display-list" style="max-height:180px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:8px;"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmSaveGroup()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Group Playlist Modal -->
+    <div class="modal" id="group-playlist-modal">
+        <div class="modal-content">
+            <h3>Assign Playlist to Group</h3>
+            <div class="form-group">
+                <label>Select Playlist</label>
+                <select id="group-assign-playlist"></select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmGroupAssign()">Assign</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Group Volume Modal -->
+    <div class="modal" id="group-volume-modal">
+        <div class="modal-content">
+            <h3>Set Group Volume</h3>
+            <div class="form-group">
+                <label>
+                    <span>Volume</span>
+                    <span class="scale-value" id="group-volume-label">100%</span>
+                </label>
+                <div class="scale-control" style="margin:0;">
+                    <input type="range" id="group-volume-slider" min="0" max="100" value="100"
+                           oninput="document.getElementById('group-volume-label').textContent = this.value + '%'">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmGroupVolume()">Apply</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let displays = [];
+        let media = [];
+        let playlists = [];
+        let groups = [];
+        let schedules = [];
+        let editingPlaylist = null;
+        let playlistItems = [];
+        let assigningDisplayId = null;
+        
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab + '-panel').classList.add('active');
+            });
+        });
+        
+        // API helper
+        async function api(endpoint, options = {}) {
+            const res = await fetch('/api' + endpoint, {
+                headers: { 'Content-Type': 'application/json' },
+                ...options
+            });
+            return res.json();
+        }
+        
+        // Load all data
+        async function loadAll() {
+            const [d, m, p, g, s, stats] = await Promise.all([
+                api('/displays'),
+                api('/media'),
+                api('/playlists'),
+                api('/groups'),
+                api('/schedules'),
+                api('/stats')
+            ]);
+            displays = d;
+            media = m;
+            playlists = p;
+            groups = g;
+            schedules = s;
+            
+            document.getElementById('stat-online').textContent = stats.online_displays;
+            document.getElementById('stat-media').textContent = stats.total_media;
+            document.getElementById('stat-playlists').textContent = stats.total_playlists;
+            
+            renderDisplays();
+            renderMedia();
+            renderPlaylists();
+            renderGroups();
+            renderSchedules();
+        }
+        
+        function loadDisplays() {
+            api('/displays').then(d => {
+                displays = d;
+                renderDisplays();
+            });
+        }
+        
+        function renderDisplays() {
+            const grid = document.getElementById('displays-grid');
+            if (displays.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No displays connected yet.<br>Run the player on your Raspberry Pi.</div>';
+                return;
+            }
+            grid.innerHTML = displays.map(d => `
+                <div class="card display-card" onclick="openDisplayDetail('${d.id}')">
+                    <div class="card-header">
+                        <span class="card-title"
+                              id="display-name-${d.id}"
+                              ondblclick="event.stopPropagation(); editDisplayName('${d.id}', '${d.name.replace(/'/g, "\\'")}')">
+                            ${d.name}
+                        </span>
+                        <span class="status-dot ${d.status}"></span>
+                    </div>
+                    <div class="card-info">
+                        IP: ${d.ip_address || 'Unknown'}<br>
+                        Group: ${d.group_name || 'default'}
+                    </div>
+                    <div class="card-actions" onclick="event.stopPropagation()">
+                        <button class="btn" onclick="assignPlaylist('${d.id}')">Assign Playlist</button>
+                        <button class="btn btn-warn" onclick="stopPlayback('${d.id}')">Stop</button>
+                        <button class="btn btn-danger" onclick="deleteDisplay('${d.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function renderMedia() {
+            const grid = document.getElementById('media-grid');
+            if (media.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No media uploaded yet.</div>';
+                return;
+            }
+            grid.innerHTML = media.map(m => `
+                <div class="media-item">
+                    <img src="${m.thumbnail ? '/thumbnails/' + m.thumbnail : '/uploads/' + m.filename}" 
+                         onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect fill=%22%23333%22 width=%22100%22 height=%22100%22/><text x=%2250%22 y=%2250%22 fill=%22%23666%22 text-anchor=%22middle%22 dy=%22.3em%22>VIDEO</text></svg>'">
+                    <div class="name">${m.original_name}</div>
+                    <button class="delete" onclick="deleteMedia('${m.id}')">×</button>
+                </div>
+            `).join('');
+        }
+        
+        function renderPlaylists() {
+            const grid = document.getElementById('playlists-grid');
+            if (playlists.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No playlists created yet.</div>';
+                return;
+            }
+            grid.innerHTML = playlists.map(p => `
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">${p.name}</span>
+                        ${p.is_default ? '<span style="color: var(--accent);">★ Default</span>' : ''}
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn" onclick="editPlaylist('${p.id}')">Edit</button>
+                        <button class="btn" onclick="setDefault('${p.id}')">Set Default</button>
+                        <button class="btn btn-danger" onclick="deletePlaylist('${p.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function renderGroups() {
+            const grid = document.getElementById('groups-grid');
+            if (groups.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No groups created yet. Create groups to organize your displays.</div>';
+                return;
+            }
+            grid.innerHTML = groups.map(g => {
+                const memberDisplays = displays.filter(d => d.group_id === g.id);
+                const memberChips = memberDisplays.length > 0
+                    ? memberDisplays.map(d =>
+                        `<span class="group-member-chip ${d.status}">${d.name}</span>`
+                    ).join('')
+                    : '<span style="font-size:0.8rem; color:var(--text2);">No displays</span>';
+                const playlistBadge = g.playlist_name
+                    ? `<span class="group-playlist-badge">▶ ${g.playlist_name}</span>`
+                    : '';
+                const isDefault = g.id === 'default';
+                return `
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">${g.name}</span>
+                        <span style="color: var(--text2); font-size: 0.85rem;">${memberDisplays.length} display${memberDisplays.length !== 1 ? 's' : ''}</span>
+                    </div>
+                    <div class="card-info">
+                        ${g.description || 'No description'}
+                    </div>
+                    ${playlistBadge}
+                    <div class="group-members">${memberChips}</div>
+                    <div class="card-actions">
+                        <button class="btn" onclick="assignPlaylistToGroup('${g.id}')">Assign Playlist</button>
+                        <button class="btn" onclick="setGroupVolume('${g.id}')">Volume</button>
+                        <button class="btn" onclick="editGroup('${g.id}')">Edit</button>
+                        ${!isDefault ? `<button class="btn btn-danger" onclick="deleteGroup('${g.id}')">Delete</button>` : ''}
+                    </div>
+                </div>
+            `}).join('');
+        }
+        
+        function renderSchedules() {
+            const grid = document.getElementById('schedules-grid');
+            if (schedules.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No schedules created yet. Create schedules to automate playlist changes.</div>';
+                return;
+            }
+            
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            
+            grid.innerHTML = schedules.map(s => {
+                const daysArray = JSON.parse(s.days_of_week || '[]');
+                const daysText = daysArray.map(d => days[d]).join(', ');
+                const statusColor = s.enabled ? 'var(--accent)' : 'var(--text2)';
+
+                // Resolve target name
+                let targetName = s.target_id;
+                if (s.target_type === 'display') {
+                    const disp = displays.find(d => d.id === s.target_id);
+                    targetName = disp ? disp.name : s.target_id.slice(0, 12) + '...';
+                } else if (s.target_type === 'group') {
+                    const grp = groups.find(g => g.id === s.target_id);
+                    targetName = grp ? grp.name : s.target_id.slice(0, 12) + '...';
+                }
+
+                return `
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">${s.name}</span>
+                        <span style="color: ${statusColor}; font-size: 0.85rem;">${s.enabled ? '● Active' : '○ Disabled'}</span>
+                    </div>
+                    <div class="card-info">
+                        Playlist: ${s.playlist_name || 'Unknown'}<br>
+                        Time: ${s.start_time} - ${s.end_time}<br>
+                        Days: ${daysText}<br>
+                        Target: ${targetName} (${s.target_type})<br>
+                        Priority: ${s.priority || 0}
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn" onclick="toggleSchedule('${s.id}', ${!s.enabled})">${s.enabled ? 'Disable' : 'Enable'}</button>
+                        <button class="btn btn-danger" onclick="deleteSchedule('${s.id}')">Delete</button>
+                    </div>
+                </div>
+            `}).join('');
+        }
+        
+        // ============================================
+        // Display Detail Helpers
+        // ============================================
+
+        function formatUptime(seconds) {
+            if (!seconds && seconds !== 0) return '--';
+            const d = Math.floor(seconds / 86400);
+            const h = Math.floor((seconds % 86400) / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            if (d > 0) return `${d}d ${h}h`;
+            if (h > 0) return `${h}h ${m}m`;
+            return `${m}m`;
+        }
+
+        function tempClass(temp) {
+            if (temp === null || temp === undefined) return '';
+            if (temp >= 75) return 'danger';
+            if (temp >= 60) return 'warn';
+            return 'good';
+        }
+
+        function tempBarColor(temp) {
+            if (temp >= 75) return 'var(--danger)';
+            if (temp >= 60) return '#ffb142';
+            return 'var(--accent)';
+        }
+
+        // File upload
+        document.getElementById('file-input').addEventListener('change', async (e) => {
+            const files = e.target.files;
+            if (files.length === 0) return;
+            
+            const formData = new FormData();
+            for (const file of files) {
+                formData.append('files', file);
+            }
+            
+            const res = await fetch('/api/media/upload', {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (res.ok) {
+                loadAll();
+            }
+            e.target.value = '';
+        });
+        
+        // Media functions
+        async function deleteMedia(id) {
+            if (!confirm('Delete this media?')) return;
+            await api('/media/' + id, { method: 'DELETE' });
+            loadAll();
+        }
+        
+        // Playlist functions
+        function openPlaylistModal(id = null) {
+            editingPlaylist = id;
+            playlistItems = [];
+            document.getElementById('playlist-name').value = '';
+            document.getElementById('playlist-modal-title').textContent = id ? 'Edit Playlist' : 'Create Playlist';
+            
+            if (id) {
+                api('/playlists/' + id).then(p => {
+                    document.getElementById('playlist-name').value = p.name;
+                    playlistItems = p.items || [];
+                    renderPlaylistItems();
+                });
+            }
+            
+            renderAvailableMedia();
+            document.getElementById('playlist-modal').classList.add('active');
+        }
+        
+        function renderPlaylistItems() {
+            const container = document.getElementById('playlist-items');
+            if (playlistItems.length === 0) {
+                container.innerHTML = '<div style="color: var(--text2); text-align: center; padding: 20px;">Click media below to add</div>';
+                return;
+            }
+            container.innerHTML = playlistItems.map((item, i) => `
+                <div class="playlist-item">
+                    <span>${item.original_name || item.filename}</span>
+                    <button class="btn btn-danger" style="padding: 4px 8px;" onclick="removePlaylistItem(${i})">×</button>
+                </div>
+            `).join('');
+        }
+        
+        function renderAvailableMedia() {
+            const container = document.getElementById('available-media');
+            container.innerHTML = media.map(m => `
+                <div class="media-item" style="cursor: pointer;" onclick="addToPlaylist('${m.id}', '${m.filename}', '${m.original_name}')">
+                    <img src="${m.thumbnail ? '/thumbnails/' + m.thumbnail : '/uploads/' + m.filename}"
+                         onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect fill=%22%23333%22 width=%22100%22 height=%22100%22/></svg>'">
+                    <div class="name">${m.original_name}</div>
+                </div>
+            `).join('');
+        }
+        
+        function addToPlaylist(id, filename, original_name) {
+            playlistItems.push({ media_id: id, filename, original_name, duration: 10 });
+            renderPlaylistItems();
+        }
+        
+        function removePlaylistItem(index) {
+            playlistItems.splice(index, 1);
+            renderPlaylistItems();
+        }
+        
+        async function savePlaylist() {
+            const name = document.getElementById('playlist-name').value.trim();
+            if (!name) return alert('Enter a name');
+            
+            let playlistId = editingPlaylist;
+            
+            if (playlistId) {
+                await api('/playlists/' + playlistId, {
+                    method: 'PUT',
+                    body: JSON.stringify({ name })
+                });
+                // Delete existing items
+                const existing = await api('/playlists/' + playlistId);
+                for (const item of existing.items || []) {
+                    await api(`/playlists/${playlistId}/items/${item.id}`, { method: 'DELETE' });
+                }
+            } else {
+                const res = await api('/playlists', {
+                    method: 'POST',
+                    body: JSON.stringify({ name })
+                });
+                playlistId = res.id;
+            }
+            
+            // Add items
+            for (const item of playlistItems) {
+                await api(`/playlists/${playlistId}/items`, {
+                    method: 'POST',
+                    body: JSON.stringify({ media_id: item.media_id, duration: item.duration || 10 })
+                });
+            }
+            
+            closeModal();
+            loadAll();
+        }
+        
+        function editPlaylist(id) {
+            openPlaylistModal(id);
+        }
+        
+        async function setDefault(id) {
+            await api('/playlists/' + id, {
+                method: 'PUT',
+                body: JSON.stringify({ name: playlists.find(p => p.id === id).name, is_default: true })
+            });
+            loadAll();
+        }
+        
+        async function deletePlaylist(id) {
+            if (!confirm('Delete this playlist?')) return;
+            await api('/playlists/' + id, { method: 'DELETE' });
+            loadAll();
+        }
+        
+        // Display functions
+        function assignPlaylist(displayId) {
+            assigningDisplayId = displayId;
+            const select = document.getElementById('assign-playlist');
+            select.innerHTML = '<option value="">-- Select Playlist --</option>' + 
+                playlists.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            document.getElementById('assign-modal').classList.add('active');
+        }
+        
+        async function confirmAssign() {
+            const playlistId = document.getElementById('assign-playlist').value;
+            if (!playlistId) return;
+            
+            await api(`/displays/${assigningDisplayId}/playlist`, {
+                method: 'POST',
+                body: JSON.stringify({ playlist_id: playlistId })
+            });
+            
+            closeModal();
+        }
+        
+        async function sendCommand(displayId, command) {
+            if (command === 'reboot' && !confirm('Reboot this display?')) return;
+            
+            await api(`/displays/${displayId}/command`, {
+                method: 'POST',
+                body: JSON.stringify({ command })
+            });
+        }
+        
+        async function deleteDisplay(id) {
+            if (!confirm('Delete this display?')) return;
+            await api('/displays/' + id, { method: 'DELETE' });
+            loadAll();
+        }
+        
+        function editDisplayName(displayId, currentName) {
+            const nameElement = document.getElementById('display-name-' + displayId);
+            
+            // Create input
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = currentName;
+            input.className = 'card-title-input';
+            
+            // Replace the text with input
+            nameElement.replaceWith(input);
+            input.focus();
+            input.select();
+            
+            // Save on Enter or blur
+            const save = async () => {
+                const newName = input.value.trim();
+                if (newName && newName !== currentName) {
+                    await api('/displays/' + displayId, {
+                        method: 'PUT',
+                        body: JSON.stringify({ name: newName })
+                    });
+                    loadAll();
+                } else {
+                    // Revert if empty or unchanged
+                    renderDisplays();
+                }
+            };
+            
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') save();
+                if (e.key === 'Escape') renderDisplays();
+            });
+            
+            input.addEventListener('blur', save);
+        }
+        
+        async function updateScale(displayId, scale) {
+            await api('/displays/' + displayId, {
+                method: 'PUT',
+                body: JSON.stringify({ scale: parseInt(scale) })
+            });
+        }
+        
+        let detailDisplayId = null;
+        let detailRefreshTimer = null;
+
+        function openDisplayDetail(displayId) {
+            detailDisplayId = displayId;
+            updateDetailModal();
+            document.getElementById('display-detail-modal').classList.add('active');
+
+            // Start live refresh every 3 seconds
+            if (detailRefreshTimer) clearInterval(detailRefreshTimer);
+            detailRefreshTimer = setInterval(async () => {
+                if (!detailDisplayId) return;
+                // Fetch fresh display data without re-rendering the whole page
+                const fresh = await api('/displays');
+                displays = fresh;
+                updateDetailModal();
+            }, 3000);
+        }
+
+        function updateDetailModal() {
+            const d = displays.find(x => x.id === detailDisplayId);
+            if (!d) return;
+
+            document.getElementById('detail-display-name').textContent = d.name;
+            const statusEl = document.getElementById('detail-display-status');
+            statusEl.textContent = d.status === 'online' ? 'Online' : 'Offline';
+            statusEl.className = 'monitor-status ' + d.status;
+
+            const temp = d.cpu_temp;
+            const tempDisplay = (temp !== null && temp !== undefined) ? `${temp.toFixed(1)}°C` : '--';
+            const tClass = tempClass(temp);
+            const tempPct = temp ? Math.min((temp / 90) * 100, 100) : 0;
+
+            const lastSeenAgo = d.last_seen ? Math.round((Date.now() - d.last_seen) / 1000) : null;
+            let lastSeenText = '--';
+            if (d.status === 'online') {
+                lastSeenText = 'Just now';
+            } else if (lastSeenAgo !== null) {
+                if (lastSeenAgo < 60) lastSeenText = `${lastSeenAgo}s ago`;
+                else if (lastSeenAgo < 3600) lastSeenText = `${Math.floor(lastSeenAgo / 60)}m ago`;
+                else if (lastSeenAgo < 86400) lastSeenText = `${Math.floor(lastSeenAgo / 3600)}h ago`;
+                else lastSeenText = `${Math.floor(lastSeenAgo / 86400)}d ago`;
+            }
+
+            const groupName = d.group_name || 'default';
+
+            // Only update the body metrics, not the actions or scale slider (avoid resetting slider mid-drag)
+            document.getElementById('detail-body').innerHTML = `
+                <div class="detail-grid">
+                    <div class="metric">
+                        <div class="metric-label">CPU Temp</div>
+                        <div class="metric-value ${tClass}">${tempDisplay}</div>
+                        <div class="monitor-bar-track">
+                            <div class="monitor-bar-fill" style="width:${tempPct}%; background:${tempBarColor(temp)};"></div>
+                        </div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Uptime</div>
+                        <div class="metric-value">${formatUptime(d.uptime)}</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Volume</div>
+                        <div class="metric-value">${d.volume ?? 100}%</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Scale</div>
+                        <div class="metric-value">${d.scale ?? 100}%</div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">Network</div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">IP Address</span>
+                        <span class="detail-row-value">${d.ip_address || '--'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Resolution</span>
+                        <span class="detail-row-value">${d.resolution || '--'}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Last Seen</span>
+                        <span class="detail-row-value">${lastSeenText}</span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">Configuration</div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Display ID</span>
+                        <span class="detail-row-value" style="font-family:monospace; font-size:0.8rem;">${d.id}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-row-label">Group</span>
+                        <span class="detail-row-value">${groupName}</span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">Display Scale</div>
+                    <div class="scale-control" style="margin:0;">
+                        <label>
+                            <span>Scale</span>
+                            <span class="scale-value" id="detail-scale-value">${d.scale || 100}%</span>
+                        </label>
+                        <input type="range" min="25" max="200" value="${d.scale || 100}"
+                               onchange="updateScale('${d.id}', this.value)"
+                               oninput="document.getElementById('detail-scale-value').textContent = this.value + '%'">
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('detail-actions').innerHTML = `
+                <button class="btn btn-primary" onclick="closeModal(); assignPlaylist('${d.id}')">Assign Playlist</button>
+                <button class="btn btn-warn" onclick="stopPlayback('${d.id}')">Stop Playback</button>
+                <button class="btn" onclick="sendCommand('${d.id}', 'reboot')">Reboot</button>
+                <button class="btn btn-danger" onclick="if(confirm('Delete this display?')){deleteDisplay('${d.id}'); closeModal();}">Delete</button>
+            `;
+        }
+
+        async function stopPlayback(displayId) {
+            await api(`/displays/${displayId}/stop`, { method: 'POST' });
+            loadAll();
+        }
+
+        function closeModal() {
+            document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+            // Stop live refresh when closing the detail modal
+            if (detailRefreshTimer) {
+                clearInterval(detailRefreshTimer);
+                detailRefreshTimer = null;
+            }
+            detailDisplayId = null;
+        }
+        
+        // Close modal on backdrop click
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+        });
+        
+        // ============================================
+        // Groups Functions
+        // ============================================
+
+        let editingGroupId = null;
+        let assigningGroupId = null;
+        let volumeGroupId = null;
+
+        function createGroup() {
+            editingGroupId = null;
+            document.getElementById('group-modal-title').textContent = 'Create Group';
+            document.getElementById('group-name').value = '';
+            document.getElementById('group-description').value = '';
+            renderGroupDisplayList(null);
+            document.getElementById('group-modal').classList.add('active');
+        }
+
+        function editGroup(groupId) {
+            editingGroupId = groupId;
+            const g = groups.find(x => x.id === groupId);
+            if (!g) return;
+            document.getElementById('group-modal-title').textContent = 'Edit Group';
+            document.getElementById('group-name').value = g.name;
+            document.getElementById('group-description').value = g.description || '';
+            renderGroupDisplayList(groupId);
+            document.getElementById('group-modal').classList.add('active');
+        }
+
+        function renderGroupDisplayList(groupId) {
+            const container = document.getElementById('group-display-list');
+            if (displays.length === 0) {
+                container.innerHTML = '<div style="color:var(--text2); text-align:center; padding:12px;">No displays registered</div>';
+                return;
+            }
+            container.innerHTML = displays.map(d => {
+                const checked = d.group_id === groupId ? 'checked' : '';
+                const statusDot = d.status === 'online' ? '●' : '○';
+                const statusColor = d.status === 'online' ? 'var(--accent)' : 'var(--text2)';
+                return `
+                    <label class="group-display-row">
+                        <input type="checkbox" value="${d.id}" ${checked}>
+                        <span style="color:${statusColor};">${statusDot}</span>
+                        <span class="display-label">${d.name}</span>
+                        <span class="display-ip">${d.ip_address || ''}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        async function confirmSaveGroup() {
+            const name = document.getElementById('group-name').value.trim();
+            const description = document.getElementById('group-description').value.trim();
+            if (!name) return alert('Enter a group name');
+
+            let groupId = editingGroupId;
+
+            if (groupId) {
+                // Update existing group
+                await api('/groups/' + groupId, {
+                    method: 'PUT',
+                    body: JSON.stringify({ name, description })
+                });
+            } else {
+                // Create new group
+                const res = await api('/groups', {
+                    method: 'POST',
+                    body: JSON.stringify({ name, description })
+                });
+                groupId = res.id;
+            }
+
+            // Update display memberships
+            const checkboxes = document.querySelectorAll('#group-display-list input[type="checkbox"]');
+            for (const cb of checkboxes) {
+                const displayId = cb.value;
+                const d = displays.find(x => x.id === displayId);
+                if (cb.checked && d.group_id !== groupId) {
+                    // Move display into this group
+                    await api('/displays/' + displayId, {
+                        method: 'PUT',
+                        body: JSON.stringify({ group_id: groupId })
+                    });
+                } else if (!cb.checked && d.group_id === groupId) {
+                    // Move display back to default
+                    await api('/displays/' + displayId, {
+                        method: 'PUT',
+                        body: JSON.stringify({ group_id: 'default' })
+                    });
+                }
+            }
+
+            closeModal();
+            loadAll();
+        }
+
+        function assignPlaylistToGroup(groupId) {
+            assigningGroupId = groupId;
+            const g = groups.find(x => x.id === groupId);
+            const select = document.getElementById('group-assign-playlist');
+            select.innerHTML = '<option value="">-- Select Playlist --</option>' +
+                playlists.map(p => {
+                    const selected = (g && g.playlist_id === p.id) ? 'selected' : '';
+                    return `<option value="${p.id}" ${selected}>${p.name}</option>`;
+                }).join('');
+            document.getElementById('group-playlist-modal').classList.add('active');
+        }
+
+        async function confirmGroupAssign() {
+            const playlistId = document.getElementById('group-assign-playlist').value;
+            if (!playlistId) return;
+
+            await api(`/groups/${assigningGroupId}/playlist`, {
+                method: 'POST',
+                body: JSON.stringify({ playlist_id: playlistId })
+            });
+
+            closeModal();
+            loadAll();
+        }
+
+        function setGroupVolume(groupId) {
+            volumeGroupId = groupId;
+            document.getElementById('group-volume-slider').value = 100;
+            document.getElementById('group-volume-label').textContent = '100%';
+            document.getElementById('group-volume-modal').classList.add('active');
+        }
+
+        async function confirmGroupVolume() {
+            const vol = parseInt(document.getElementById('group-volume-slider').value);
+            await api(`/groups/${volumeGroupId}/volume`, {
+                method: 'POST',
+                body: JSON.stringify({ volume: vol })
+            });
+            closeModal();
+            loadAll();
+        }
+
+        async function deleteGroup(id) {
+            if (!confirm('Delete this group? Displays will move to default group.')) return;
+            await api('/groups/' + id, { method: 'DELETE' });
+            loadAll();
+        }
+        
+        // ============================================
+        // Schedules Functions
+        // ============================================
+        
+        function createSchedule() {
+            // Populate playlist dropdown
+            const playlistSelect = document.getElementById('schedule-playlist');
+            playlistSelect.innerHTML = '<option value="">-- Select Playlist --</option>' +
+                playlists.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+
+            // Populate target dropdown with displays and groups
+            const targetSelect = document.getElementById('schedule-target');
+            let targetOptions = '<option value="">-- Select Target --</option>';
+            if (displays.length > 0) {
+                targetOptions += '<optgroup label="Displays">';
+                targetOptions += displays.map(d => {
+                    const statusIcon = d.status === 'online' ? '●' : '○';
+                    return `<option value="display:${d.id}">${statusIcon} ${d.name}</option>`;
+                }).join('');
+                targetOptions += '</optgroup>';
+            }
+            if (groups.length > 0) {
+                targetOptions += '<optgroup label="Groups">';
+                targetOptions += groups.map(g => `<option value="group:${g.id}">${g.name}</option>`).join('');
+                targetOptions += '</optgroup>';
+            }
+            targetSelect.innerHTML = targetOptions;
+
+            // Reset form
+            document.getElementById('schedule-name').value = '';
+            document.getElementById('schedule-start').value = '06:00';
+            document.getElementById('schedule-end').value = '22:00';
+            document.getElementById('schedule-priority').value = '0';
+
+            // Reset days (weekdays active by default)
+            document.querySelectorAll('#schedule-days .day-btn').forEach(btn => {
+                const day = parseInt(btn.dataset.day);
+                btn.classList.toggle('active', day >= 1 && day <= 5);
+            });
+
+            // Wire up day toggle buttons
+            document.querySelectorAll('#schedule-days .day-btn').forEach(btn => {
+                btn.onclick = () => btn.classList.toggle('active');
+            });
+
+            document.getElementById('schedule-modal').classList.add('active');
+        }
+
+        async function confirmCreateSchedule() {
+            const name = document.getElementById('schedule-name').value.trim();
+            const playlistId = document.getElementById('schedule-playlist').value;
+            const targetValue = document.getElementById('schedule-target').value;
+            const startTime = document.getElementById('schedule-start').value;
+            const endTime = document.getElementById('schedule-end').value;
+            const priority = parseInt(document.getElementById('schedule-priority').value) || 0;
+
+            if (!name) return alert('Enter a schedule name');
+            if (!playlistId) return alert('Select a playlist');
+            if (!targetValue) return alert('Select a target display or group');
+
+            const colonIdx = targetValue.indexOf(':');
+            const targetType = targetValue.substring(0, colonIdx);
+            const targetId = targetValue.substring(colonIdx + 1);
+            const daysArray = [];
+            document.querySelectorAll('#schedule-days .day-btn.active').forEach(btn => {
+                daysArray.push(parseInt(btn.dataset.day));
+            });
+            if (daysArray.length === 0) return alert('Select at least one day');
+
+            await api('/schedules', {
+                method: 'POST',
+                body: JSON.stringify({
+                    name,
+                    playlist_id: playlistId,
+                    target_type: targetType,
+                    target_id: targetId,
+                    start_time: startTime,
+                    end_time: endTime,
+                    days_of_week: daysArray,
+                    priority
+                })
+            });
+
+            closeModal();
+            loadAll();
+        }
+        
+        async function toggleSchedule(id, enabled) {
+            await api('/schedules/' + id, {
+                method: 'PUT',
+                body: JSON.stringify({ enabled: enabled ? 1 : 0 })
+            });
+            loadAll();
+        }
+        
+        async function deleteSchedule(id) {
+            if (!confirm('Delete this schedule?')) return;
+            await api('/schedules/' + id, { method: 'DELETE' });
+            loadAll();
+        }
+        
+        // Auto refresh displays every 5 seconds
+        setInterval(loadDisplays, 5000);
+        
+        // Initial load
+        loadAll();
+    </script>
+</body>
+</html>

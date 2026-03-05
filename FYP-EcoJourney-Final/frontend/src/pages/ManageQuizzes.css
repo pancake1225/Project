@@ -1,0 +1,214 @@
+/* Manage Quizzes Page Styles */
+
+/* Results Count */
+.results-count {
+  color: #666;
+  font-size: 0.875rem;
+  margin-bottom: 16px;
+}
+
+/* Quizzes Grid */
+.quizzes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 32px;
+  margin-top: 16px;
+}
+
+.quiz-card {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.quiz-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+}
+
+.quiz-thumbnail {
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+  background: #f3f4f6;
+}
+
+.quiz-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.quiz-content {
+  padding: 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.quiz-content h3 {
+  margin: 0 0 8px 0;
+  font-size: 1.25rem;
+  color: #333;
+  line-height: 1.4;
+}
+
+.quiz-description {
+  color: #666;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin-bottom: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+
+.quiz-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.quiz-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.quiz-actions .edit-btn,
+.quiz-actions .delete-btn,
+.quiz-actions .questions-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+  font-size: 0.875rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.quiz-actions .edit-btn {
+  background: #3b82f6;
+  color: white;
+}
+
+.quiz-actions .edit-btn:hover {
+  background: #2563eb;
+}
+
+.quiz-actions .questions-btn {
+  background: #8b5cf6;
+  color: white;
+}
+
+.quiz-actions .questions-btn:hover {
+  background: #7c3aed;
+}
+
+.quiz-actions .delete-btn {
+  background: #ef4444;
+  color: white;
+}
+
+.quiz-actions .delete-btn:hover {
+  background: #dc2626;
+}
+
+.no-quizzes {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px;
+  color: #999;
+  font-size: 1.125rem;
+}
+
+/* Modal Styles */
+.large-modal {
+  max-width: 700px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* Tags checkbox list */
+.tags-checkbox-list {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 8px;
+  background: white;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.tag-checkbox-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.tag-checkbox-item:last-child {
+  border-bottom: none;
+}
+
+.tag-checkbox-item:hover {
+  background-color: #f8f9fa;
+  transform: translateX(2px);
+}
+
+.tag-checkbox-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
+  cursor: pointer;
+  accent-color: #8b5cf6;
+  flex-shrink: 0;
+}
+
+.tag-checkbox-item span {
+  font-size: 0.875rem;
+  color: #374151;
+  user-select: none;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .quizzes-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .quiz-actions {
+    flex-direction: column;
+  }
+}

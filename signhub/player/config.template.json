@@ -1,0 +1,9 @@
+{
+  "server": "auto",
+  "player_port": 8080,
+  "poll_interval": 5000,
+  "display_name": "Display 1",
+  "resolution": "1920x1080",
+  "auto_discover": true,
+  "_comment": "Change display_name to identify each display (e.g., 'Lobby TV', 'Conference Room 1')"
+}

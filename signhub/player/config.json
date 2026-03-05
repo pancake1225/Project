@@ -1,0 +1,8 @@
+{
+  "server": "auto",
+  "player_port": 8080,
+  "poll_interval": 5000,
+  "display_name": "My Display",
+  "resolution": "1920x1080",
+  "auto_discover": true
+}

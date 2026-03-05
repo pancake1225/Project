@@ -1,0 +1,17 @@
+{
+  "name": "signage-system",
+  "version": "2.0.0",
+  "description": "Digital Signage System - HTTP Polling (No WebSockets)",
+  "scripts": {
+    "start": "node server/app.js",
+    "player": "node player/player.js"
+  },
+  "dependencies": {
+    "sql.js": "^1.11.0",
+    "bonjour-service": "^1.2.1",
+    "express": "^4.18.2",
+    "multer": "^1.4.5-lts.1",
+    "sharp": "^0.33.2",
+    "uuid": "^9.0.1"
+  }
+}

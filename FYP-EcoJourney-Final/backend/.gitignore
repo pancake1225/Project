@@ -1,0 +1,81 @@
+############################
+# OS / Editor Files
+############################
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+.Spotlight-V100
+.Trashes
+._*
+*~
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.swp
+*.swo
+.idea
+nbproject
+
+############################
+# Node / Package Managers
+############################
+node_modules/
+.yarn/*
+!.yarn/cache
+!.yarn/unplugged
+!.yarn/patches
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+yarn-error.log
+
+############################
+# Build / Cache
+############################
+.cache/
+.tmp/
+dist/
+build/
+.tsbuildinfo
+.eslintcache
+
+############################
+# Logs
+############################
+*.log
+
+############################
+# DO NOT ignore uploads — keep your Strapi data
+############################
+# (removed public/uploads/*)
+
+############################
+# DO NOT ignore SQLite — keep your Strapi database
+############################
+# (removed *.sqlite, *.sqlite3)
+
+############################
+# Environment
+############################
+.env
+.env.*
+!.env.example
+
+############################
+# Strapi System Files
+############################
+.strapi
+.strapi-updater.json
+.strapi-cloud.json
+exports/
+src/admin/.cache
+src/admin/build
+src/admin/production-build
+
+############################
+# Strapi Generated Types
+############################
+types/

@@ -1,0 +1,26 @@
+{
+  "collectionName": "components_quiz_questions",
+  "info": {
+    "displayName": "questions",
+    "icon": "pencil"
+  },
+  "options": {},
+  "attributes": {
+    "questionText": {
+      "type": "string",
+      "required": true
+    },
+    "options": {
+      "type": "json",
+      "required": true
+    },
+    "correctAnswer": {
+      "type": "integer",
+      "required": true
+    },
+    "explanation": {
+      "type": "text"
+    }
+  },
+  "config": {}
+}

@@ -1,0 +1,441 @@
+/* Manage Questions Page Styles */
+
+/* Results Count */
+.results-count {
+  color: #666;
+  font-size: 0.875rem;
+  margin-bottom: 16px;
+}
+
+/* Questions List */
+.questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-height: none;
+  height: auto;
+  overflow: visible;
+}
+
+.question-item-compact {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e5e7eb;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.question-item-compact:hover {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.question-text-compact {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: #333;
+  line-height: 1.5;
+}
+
+.question-item {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e5e7eb;
+}
+
+.question-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  gap: 16px;
+}
+
+.question-text {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #333;
+  flex: 1;
+  line-height: 1.5;
+}
+
+.question-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.question-actions .edit-btn,
+.question-actions .delete-btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+  font-size: 0.875rem;
+}
+
+.question-actions .edit-btn {
+  background: #3b82f6;
+  color: white;
+}
+
+.question-actions .edit-btn:hover {
+  background: #2563eb;
+}
+
+.question-actions .delete-btn {
+  background: #ef4444;
+  color: white;
+}
+
+.question-actions .delete-btn:hover {
+  background: #dc2626;
+}
+
+/* Options List */
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.option-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.option-item.correct {
+  background: #d1fae5;
+  border-color: #059669;
+}
+
+.option-letter {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e5e7eb;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #374151;
+  flex-shrink: 0;
+}
+
+.option-item.correct .option-letter {
+  background: #059669;
+  color: white;
+}
+
+.option-text {
+  flex: 1;
+  font-size: 0.95rem;
+  color: #333;
+}
+
+.correct-badge {
+  background: #059669;
+  color: white;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Question Meta */
+.question-meta {
+  display: flex;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  flex-wrap: wrap;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: #666;
+}
+
+.meta-item strong {
+  color: #333;
+}
+
+/* No Questions */
+.no-questions {
+  text-align: center;
+  padding: 60px;
+  color: #999;
+  font-size: 1.125rem;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+}
+
+/* Modal Styles */
+.large-modal {
+  max-width: 700px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+/* Options Container */
+.options-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+/* Individual Option Group */
+.option-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #f8f9fa;
+  border-radius: 10px;
+  border: 2px solid #e5e7eb;
+  transition: all 0.2s ease;
+}
+
+.option-input-group.is-correct {
+  background: #ecfdf5;
+  border-color: #10b981;
+}
+
+.option-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.option-letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #e5e7eb;
+  color: #374151;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.option-input-group.is-correct .option-letter {
+  background: #10b981;
+  color: white;
+}
+
+.option-text-input {
+  flex: 1;
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.option-text-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.option-input-group.is-correct .option-text-input {
+  border-color: #10b981;
+}
+
+/* Option Controls (Correct + Delete) */
+.option-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 44px;
+}
+
+.correct-answer-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #f3f4f6;
+  border: 1px solid #d1d5db;
+  transition: all 0.2s ease;
+}
+
+.correct-answer-label:hover {
+  background: #e5e7eb;
+}
+
+.correct-answer-label.selected {
+  background: #10b981;
+  border-color: #10b981;
+  color: white;
+}
+
+.correct-answer-label input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.correct-indicator {
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* Remove Option Button */
+.remove-option-btn {
+  padding: 8px 14px;
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.remove-option-btn:hover {
+  background: #dc2626;
+  color: white;
+  border-color: #dc2626;
+}
+
+/* Add Option Button */
+.add-option-btn {
+  padding: 12px 20px;
+  background: #e0e7ff;
+  color: #4338ca;
+  border: 2px dashed #a5b4fc;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+  width: 100%;
+}
+
+.add-option-btn:hover {
+  background: #c7d2fe;
+  border-color: #818cf8;
+}
+
+/* Tags checkbox list */
+.tags-checkbox-list {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 8px;
+  background: #fafafa;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.tag-checkbox-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.tag-checkbox-item:last-child {
+  border-bottom: none;
+}
+
+.tag-checkbox-item:hover {
+  background-color: #f8f9fa;
+  transform: translateX(2px);
+}
+
+.tag-checkbox-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
+  cursor: pointer;
+  accent-color: #3b82f6;
+  flex-shrink: 0;
+}
+
+.tag-checkbox-item span {
+  font-size: 0.875rem;
+  color: #374151;
+  user-select: none;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.no-tags-message {
+  color: #6b7280;
+  font-size: 0.9rem;
+  padding: 0.5rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .question-header {
+    flex-direction: column;
+  }
+
+  .question-actions {
+    width: 100%;
+  }
+
+  .question-actions .edit-btn,
+  .question-actions .delete-btn {
+    flex: 1;
+  }
+
+  .question-meta {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .option-controls {
+    flex-direction: column;
+    align-items: stretch;
+    padding-left: 0;
+    gap: 8px;
+  }
+
+  .correct-answer-label {
+    justify-content: center;
+  }
+
+  .remove-option-btn {
+    width: 100%;
+    text-align: center;
+  }
+}
